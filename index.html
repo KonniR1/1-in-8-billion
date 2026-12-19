@@ -1,0 +1,2716 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090c16">
+<title>1 из 8 миллиардов — Симулятор жизни</title>
+
+<style>
+:root {
+  --bg: #090c16;
+  --panel: #111624;
+  --panel2: #191f32;
+  --border: #252d43;
+  --text: #f1f4ff;
+  --muted: #929bb4;
+  --purple: #a78bfa;
+  --green: #4ade80;
+  --red: #fb7185;
+  --blue: #60a5fa;
+  --gold: #fbbf24;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 15% 0%, #20163e70, transparent 50%),
+    radial-gradient(ellipse at 90% 80%, #102a4a50, transparent 50%),
+    var(--bg);
+  color: var(--text);
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
+  border: 1px solid var(--border);
+  background: var(--panel2);
+  padding: 13px 17px;
+  border-radius: 13px;
+  transition: .2s;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--purple);
+  transform: translateY(-2px);
+  background: #28253f;
+}
+
+button:active:not(:disabled) {
+  transform: scale(.97);
+}
+
+button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+button:focus-visible {
+  outline: 3px solid var(--purple);
+}
+
+h1, h2, h3, p {
+  margin: 0 0 12px;
+}
+
+p {
+  line-height: 1.6;
+}
+
+small, .muted {
+  color: var(--muted);
+}
+
+.hidden {
+  display: none !important;
+}
+
+.container {
+  max-width: 1160px;
+  margin: auto;
+  padding: 20px;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 25px;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 900;
+  font-size: 19px;
+  letter-spacing: -.6px;
+}
+
+.logo-icon {
+  display: grid;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  border-radius: 14px;
+  background: linear-gradient(135deg,#7c3aed,#2563eb);
+  box-shadow: 0 0 30px #7c3aed40;
+  font-size: 24px;
+}
+
+.header-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.panel {
+  background: linear-gradient(145deg,#151b2b,#101421);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 23px;
+  box-shadow: 0 12px 45px #00000018;
+}
+
+.primary {
+  background: linear-gradient(110deg,#7c3aed,#6366f1);
+  border: none;
+  box-shadow: 0 8px 28px #7c3aed35;
+  color: white;
+  font-weight: 750;
+}
+
+.primary:hover:not(:disabled) {
+  background: linear-gradient(110deg,#8b5cf6,#818cf8);
+  box-shadow: 0 8px 35px #7c3aed60;
+}
+
+#start {
+  text-align: center;
+  padding: 55px 10px;
+  animation: appear .6s ease;
+}
+
+.planet {
+  font-size: 125px;
+  display: inline-block;
+  margin-bottom: 28px;
+  filter: drop-shadow(0 0 38px #3b82f660);
+  animation: float 5s ease-in-out infinite;
+}
+
+.hero-title {
+  font-size: clamp(36px,7vw,78px);
+  letter-spacing: -2px;
+  font-weight: 950;
+  line-height: 1.1;
+  background: linear-gradient(100deg,#e9d5ff,#a78bfa,#60a5fa);
+  color: transparent;
+  background-clip: text;
+  -webkit-background-clip: text;
+}
+
+.hero-subtitle {
+  font-size: 18px;
+  color: var(--muted);
+  margin: 22px auto 32px;
+  max-width: 520px;
+}
+
+.birth-btn {
+  padding: 21px 55px;
+  font-size: 19px;
+  border-radius: 17px;
+}
+
+.start-stats {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 35px;
+  margin-top: 50px;
+}
+
+.start-stats strong {
+  display: block;
+  font-size: 25px;
+  margin-bottom: 5px;
+}
+
+.game-layout {
+  display: grid;
+  grid-template-columns: 330px 1fr;
+  gap: 20px;
+  animation: appear .4s ease;
+}
+
+.profile {
+  text-align: center;
+}
+
+.avatar {
+  width: 126px;
+  height: 126px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  background: linear-gradient(145deg,#353051,#212845);
+  overflow: hidden;
+  border: 3px solid #8b5cf650;
+  box-shadow: 0 0 30px #8b5cf620;
+}
+
+.avatar svg {
+  width: 100%;
+  height: 100%;
+}
+
+.tag {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 30px;
+  background: #8b5cf61a;
+  color: var(--purple);
+  font-size: 12px;
+  font-weight: 750;
+  margin-top: 9px;
+}
+
+.money {
+  background: #4ade800c;
+  border: 1px solid #4ade8025;
+  padding: 16px;
+  margin: 20px 0;
+  border-radius: 15px;
+  text-align: left;
+}
+
+.money-value {
+  color: var(--green);
+  font-size: 25px;
+  font-weight: 850;
+  overflow-wrap: anywhere;
+  margin: 5px 0;
+}
+
+.stat {
+  text-align: left;
+  margin: 15px 0;
+}
+
+.stat-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  margin-bottom: 7px;
+}
+
+.track {
+  height: 8px;
+  background: #ffffff0b;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  border-radius: 20px;
+  transition: width .5s ease;
+}
+
+.details {
+  border-top: 1px solid var(--border);
+  margin-top: 22px;
+  padding-top: 15px;
+}
+
+.detail {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  margin: 12px 0;
+  font-size: 13px;
+}
+
+.detail span:last-child {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.right-column {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.year-panel {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+}
+
+.year-number {
+  font-weight: 900;
+  font-size: 35px;
+  letter-spacing: -1px;
+}
+
+.age {
+  color: var(--purple);
+  font-weight: 700;
+}
+
+#nextYear {
+  font-size: 17px;
+  min-height: 57px;
+  min-width: 200px;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.section-heading h3 {
+  margin: 0;
+}
+
+#history {
+  height: 310px;
+  overflow-y: auto;
+  padding-right: 8px;
+  scrollbar-width: thin;
+  scrollbar-color: #383451 transparent;
+}
+
+.entry {
+  position: relative;
+  margin-left: 6px;
+  padding: 0 0 20px 22px;
+  border-left: 1px solid #353d55;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.entry::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: -5px;
+  height: 9px;
+  width: 9px;
+  border-radius: 50%;
+  background: #6b7280;
+}
+
+.entry:first-child::before {
+  background: var(--purple);
+  box-shadow: 0 0 13px var(--purple);
+}
+
+.entry:first-child {
+  animation: appear .35s ease;
+}
+
+.entry time {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+
+.good { color: var(--green); }
+.bad { color: var(--red); }
+.special { color: var(--gold); }
+
+.action-grid {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 10px;
+}
+
+.action-grid button {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 7px;
+  padding: 15px 5px;
+  font-size: 13px;
+}
+
+.action-grid b {
+  font-size: 25px;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 18px;
+  background: #03050bd9;
+  backdrop-filter: blur(9px);
+}
+
+.modal {
+  width: min(480px,100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 26px;
+  animation: appear .3s ease;
+}
+
+.modal h2 {
+  font-size: 23px;
+}
+
+.modal-text {
+  color: #b9c1db;
+  margin: 15px 0 20px;
+  line-height: 1.7;
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.choices button {
+  text-align: left;
+  width: 100%;
+  line-height: 1.45;
+}
+
+.choices button small {
+  display: block;
+  margin-top: 4px;
+}
+
+#toast {
+  position: fixed;
+  bottom: 25px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 200;
+  background: #28213e;
+  border: 1px solid #a78bfa70;
+  padding: 15px 22px;
+  border-radius: 16px;
+  box-shadow: 0 10px 50px #0007;
+  max-width: 90%;
+  font-size: 14px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.achievement {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 13px;
+  border-radius: 13px;
+  border: 1px solid var(--border);
+  margin-bottom: 9px;
+}
+
+.achievement.locked {
+  opacity: .45;
+  filter: grayscale(1);
+}
+
+.achievement-icon {
+  font-size: 26px;
+}
+
+footer {
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 28px 0;
+}
+
+@keyframes float {
+  0%,100% { transform: translateY(0) rotate(-5deg); }
+  50% { transform: translateY(-14px) rotate(5deg); }
+}
+
+@keyframes appear {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media(max-width: 820px) {
+  .game-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .container {
+    padding: 12px;
+  }
+
+  .panel {
+    padding: 17px;
+    border-radius: 18px;
+  }
+
+  .avatar {
+    width: 100px;
+    height: 100px;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 18px;
+  }
+
+  .stat {
+    margin: 9px 0;
+  }
+
+  .details {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 15px;
+  }
+
+  .detail {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .detail span:last-child {
+    text-align: left;
+  }
+
+  .logo {
+    font-size: 15px;
+  }
+
+  .header-buttons button {
+    padding: 10px;
+  }
+
+  #nextYear {
+    min-width: 0;
+    font-size: 15px;
+  }
+
+  #history {
+    height: 260px;
+  }
+
+  .year-number {
+    font-size: 28px;
+  }
+}
+
+@media(prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🌎</div>
+    <span>1 ИЗ 8 МИЛЛИАРДОВ</span>
+  </div>
+  <div class="header-buttons">
+    <button onclick="showAchievements()" aria-label="Достижения">🏆</button>
+    <button onclick="settings()" aria-label="Настройки">⚙️</button>
+  </div>
+</header>
+
+<section id="start">
+  <div class="planet">🌍</div>
+
+  <h1 class="hero-title">1 ИЗ<br>8 МИЛЛИАРДОВ</h1>
+
+  <p class="hero-subtitle">
+    Одна планета. Миллиарды судеб.<br>
+    Кем ты станешь в этой жизни?
+  </p>
+
+  <button class="primary birth-btn" onclick="birth()">
+    ✨ Родиться
+  </button>
+
+  <div class="start-stats">
+    <div>
+      <strong id="livesCount">0</strong>
+      <small>Начато жизней</small>
+    </div>
+    <div>
+      <strong id="bestAge">0</strong>
+      <small>Рекорд возраста</small>
+    </div>
+    <div>
+      <strong id="achievementCount">0</strong>
+      <small>Достижений</small>
+    </div>
+  </div>
+</section>
+
+<main id="game" class="game-layout hidden">
+
+  <aside class="panel profile">
+    <div id="avatar" class="avatar"></div>
+
+    <h2 id="name"></h2>
+    <div id="country" class="muted"></div>
+    <div id="rarity" class="tag"></div>
+
+    <div class="money">
+      <small>💳 Баланс</small>
+      <div id="money" class="money-value"></div>
+      <small id="income"></small>
+    </div>
+
+    <div id="stats" class="stats-grid"></div>
+    <div id="details" class="details"></div>
+  </aside>
+
+  <div class="right-column">
+
+    <section class="panel year-panel">
+      <div>
+        <div class="muted">Текущий год</div>
+        <div class="year-number" id="year"></div>
+        <div class="age" id="age"></div>
+      </div>
+      <button class="primary" id="nextYear" onclick="nextYear()">
+        + Прожить год
+      </button>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading">
+        <h3>📖 История жизни</h3>
+        <small id="historyCount"></small>
+      </div>
+      <div id="history"></div>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading">
+        <h3>🎯 Действия</h3>
+        <small id="energy"></small>
+      </div>
+
+      <div class="action-grid">
+        <button onclick="education()">
+          <b>🎓</b>Образование
+        </button>
+
+        <button onclick="career()">
+          <b>💼</b>Работа
+        </button>
+
+        <button onclick="relationships()">
+          <b>❤️</b>Отношения
+        </button>
+
+        <button onclick="activities()">
+          <b>🏋️</b>Занятия
+        </button>
+
+        <button onclick="property()">
+          <b>🏠</b>Имущество
+        </button>
+
+        <button onclick="healthMenu()">
+          <b>🏥</b>Здоровье
+        </button>
+
+        <button onclick="travel()">
+          <b>✈️</b>Путешествия
+        </button>
+
+        <button onclick="business()">
+          <b>📈</b>Бизнес
+        </button>
+
+        <button onclick="biography()">
+          <b>📋</b>Биография
+        </button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  1 ИЗ 8 МИЛЛИАРДОВ · v0.1.0 ALPHA<br>
+  <span id="saveStatus">Прогресс сохраняется автоматически</span>
+</footer>
+
+</div>
+
+<div id="overlay" class="overlay hidden">
+  <div class="modal panel" role="dialog" aria-modal="true">
+    <h2 id="modalTitle"></h2>
+    <div id="modalText" class="modal-text"></div>
+    <div id="choices" class="choices"></div>
+  </div>
+</div>
+
+<div id="toast" class="hidden" role="status"></div>
+
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+const random = (a,b) => Math.floor(Math.random()*(b-a+1))+a;
+const pick = arr => arr[random(0,arr.length-1)];
+const chance = p => Math.random()<p;
+const clamp = n => Math.max(0,Math.min(100,n));
+const fmt = n => Math.round(n).toLocaleString("ru-RU");
+const cash = n => "$"+fmt(n);
+
+const SAVE_KEY = "oneInEightBillion_v1";
+
+let player = null;
+let meta = {
+  lives:0,
+  bestAge:0,
+  achievements:[],
+  sound:true
+};
+
+const countries = [
+  ["🇮🇳","Индия",18,
+    ["Арав","Аджай","Рахул","Виван"],
+    ["Прия","Дия","Аня","Иша"],
+    ["Шарма","Патель","Сингх","Гупта"]],
+
+  ["🇨🇳","Китай",17,
+    ["Вэй","Хао","Цзюнь","Мин"],
+    ["Мэй","Лин","Юнь","Сю"],
+    ["Ван","Ли","Чжан","Лю"]],
+
+  ["🇺🇸","США",5,
+    ["Джеймс","Майкл","Итан","Алекс"],
+    ["Эмма","Оливия","София","Мия"],
+    ["Смит","Браун","Джонсон","Уилсон"]],
+
+  ["🇧🇷","Бразилия",3,
+    ["Лукас","Педру","Матеус"],
+    ["Ана","Жулия","Мария"],
+    ["Силва","Сантос","Коста"]],
+
+  ["🇷🇺","Россия",3,
+    ["Александр","Артём","Максим","Илья"],
+    ["София","Анна","Дарья","Алиса"],
+    ["Смирнов","Иванов","Соколов","Волков"]],
+
+  ["🇯🇵","Япония",2,
+    ["Харуто","Юто","Рэн","Сота"],
+    ["Юи","Сакура","Аои","Рин"],
+    ["Танака","Ямамото","Сато","Сузуки"]],
+
+  ["🇩🇪","Германия",2,
+    ["Лукас","Леон","Пауль"],
+    ["Лена","Миа","Ханна"],
+    ["Мюллер","Шмидт","Фишер"]],
+
+  ["🇫🇷","Франция",2,
+    ["Луи","Жюль","Габриэль"],
+    ["Леа","Камилла","Шарлотта"],
+    ["Мартен","Бернар","Дюбуа"]],
+
+  ["🇬🇧","Великобритания",2,
+    ["Оливер","Гарри","Джек"],
+    ["Эмили","Лили","Элис"],
+    ["Уильямс","Тейлор","Эванс"]],
+
+  ["🇨🇦","Канада",1,
+    ["Лиам","Ноа","Оуэн"],
+    ["Эйва","Хлоя","Грейс"],
+    ["Миллер","Скотт","Кларк"]],
+
+  ["🇰🇷","Южная Корея",2,
+    ["Минхо","Джун","Хёну"],
+    ["Суа","Юна","Джиу"],
+    ["Ким","Пак","Чхве"]],
+
+  ["🇮🇹","Италия",2,
+    ["Леонардо","Марко","Лоренцо"],
+    ["Джулия","Аврора","София"],
+    ["Росси","Романо","Феррари"]],
+
+  ["🇲🇽","Мексика",3,
+    ["Матео","Диего","Хосе"],
+    ["Лусия","Валерия","Кармен"],
+    ["Гарсия","Эрнандес","Лопес"]],
+
+  ["🇳🇬","Нигерия",4,
+    ["Чиди","Эмека","Адэ"],
+    ["Амина","Ннека","Ада"],
+    ["Окафор","Балогун","Адебайо"]],
+
+  ["🇮🇩","Индонезия",5,
+    ["Ризки","Буди","Арди"],
+    ["Деви","Сари","Путри"],
+    ["Сапутра","Виджая","Пратама"]],
+
+  ["🇵🇰","Пакистан",4,
+    ["Али","Хасан","Ахмед"],
+    ["Айша","Фатима","Сана"],
+    ["Хан","Ахмад","Малик"]],
+
+  ["🇰🇿","Казахстан",1,
+    ["Алихан","Арман","Данияр"],
+    ["Амина","Айлин","Аружан"],
+    ["Омаров","Ахметов","Садыков"]],
+
+  ["🇺🇦","Украина",1,
+    ["Данило","Андрей","Богдан"],
+    ["Олена","Мария","София"],
+    ["Шевченко","Бондаренко","Коваль"]],
+
+  ["🇦🇺","Австралия",1,
+    ["Джек","Лиам","Лукас"],
+    ["Руби","Мия","Харпер"],
+    ["Хилл","Уайт","Кинг"]],
+
+  ["🇳🇴","Норвегия",0.3,
+    ["Эрик","Ларс","Оскар"],
+    ["Ингрид","Нора","Эмма"],
+    ["Хансен","Олсен","Берге"]]
+];
+
+const families = [
+  {name:"Очень бедная",weight:18,money:0,gift:15},
+  {name:"Бедная",weight:30,money:30,gift:40},
+  {name:"Средний класс",weight:40,money:150,gift:120},
+  {name:"Обеспеченная",weight:10,money:1000,gift:400},
+  {name:"Миллионеры",weight:1.9,money:30000,gift:2000},
+  {name:"Миллиардеры",weight:0.1,money:1000000,gift:15000}
+];
+
+const talents = [
+  {name:"Без явного таланта",weight:35},
+  {name:"Спорт",weight:15},
+  {name:"Музыка",weight:12},
+  {name:"Общительность",weight:12},
+  {name:"Творчество",weight:10},
+  {name:"Математика",weight:9},
+  {name:"Предпринимательство",weight:5},
+  {name:"Фотографическая память",weight:1.9},
+  {name:"Универсальный гений",weight:0.1}
+];
+
+const statInfo = {
+  health:["❤️ Здоровье","#fb7185"],
+  happiness:["😊 Счастье","#fbbf24"],
+  intellect:["🧠 Интеллект","#a78bfa"],
+  strength:["💪 Сила","#60a5fa"],
+  charisma:["✨ Харизма","#f472b6"],
+  luck:["🍀 Удача","#4ade80"],
+  stress:["😰 Стресс","#fb923c"]
+};
+
+const jobs = [
+  {name:"Курьер",salary:16000,age:16,iq:0,degree:false},
+  {name:"Продавец",salary:20000,age:16,iq:20,degree:false},
+  {name:"Официант",salary:23000,age:18,iq:20,degree:false},
+  {name:"Повар",salary:32000,age:18,iq:35,degree:false},
+  {name:"Механик",salary:38000,age:18,iq:45,degree:false},
+  {name:"Художник",salary:41000,age:18,iq:40,degree:false},
+  {name:"Спортсмен",salary:65000,age:18,iq:20,degree:false,str:75},
+  {name:"Учитель",salary:46000,age:22,iq:55,degree:true},
+  {name:"Инженер",salary:71000,age:22,iq:68,degree:true},
+  {name:"Программист",salary:89000,age:22,iq:75,degree:true,year:1950},
+  {name:"Юрист",salary:105000,age:22,iq:78,degree:true},
+  {name:"Учёный",salary:115000,age:22,iq:85,degree:true},
+  {name:"Врач",salary:145000,age:24,iq:82,degree:true},
+  {name:"Астронавт",salary:185000,age:26,iq:95,degree:true,str:75,year:1961}
+];
+
+const achievements = [
+  ["first","👶","Первый вдох","Начни свою первую жизнь."],
+  ["adult","🎂","Взрослая жизнь","Доживи до 18 лет."],
+  ["degree","🎓","Выпускник","Окончи университет."],
+  ["work","💼","Первая зарплата","Устройся на работу."],
+  ["love","💍","Вместе навсегда","Создай семью."],
+  ["child","🍼","Новое поколение","Стань родителем."],
+  ["million","💰","Миллионер","Накопи $1 000 000."],
+  ["rich","💎","Из грязи в князи","Стань миллионером из бедной семьи."],
+  ["genius","🧠","Гений","Достигни 100 интеллекта."],
+  ["athlete","💪","Железный человек","Достигни 100 силы."],
+  ["happy","😊","Счастье есть","Достигни 100 счастья."],
+  ["house","🏠","Свой уголок","Купи недвижимость."],
+  ["company","📈","Предприниматель","Открой бизнес."],
+  ["travel","🌍","Путешественник","Посети 10 других стран."],
+  ["old","💯","Долгожитель","Доживи до 100 лет."],
+  ["ten","🔄","Десять судеб","Начни 10 жизней."],
+  ["rare","🌌","Редкое рождение","Получи редкость от 1 из 100 000."]
+];
+
+function weighted(arr,getWeight) {
+  const total = arr.reduce((s,v)=>s+getWeight(v),0);
+  let n = Math.random()*total;
+  for(const item of arr) {
+    n -= getWeight(item);
+    if(n<0) return item;
+  }
+  return arr[arr.length-1];
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",
+    '"':"&quot;","'":"&#39;"
+  })[c]);
+}
+
+let toastTimer;
+
+function toast(text) {
+  $("toast").textContent = text;
+  $("toast").classList.remove("hidden");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(
+    ()=>$("toast").classList.add("hidden"),3000
+  );
+}
+
+let audioContext;
+
+function sound(freq=520) {
+  if(!meta.sound) return;
+
+  try {
+    audioContext ||= new (
+      window.AudioContext || window.webkitAudioContext
+    )();
+
+    if(audioContext.state==="suspended") {
+      audioContext.resume().catch(()=>{});
+    }
+
+    const osc = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+
+    osc.connect(gain);
+    gain.connect(audioContext.destination);
+
+    osc.frequency.value = freq;
+    osc.type = "sine";
+
+    gain.gain.setValueAtTime(.04,audioContext.currentTime);
+    gain.gain.exponentialRampToValueAtTime(
+      .001,audioContext.currentTime+.17
+    );
+
+    osc.start();
+    osc.stop(audioContext.currentTime+.18);
+  } catch {}
+}
+
+function save() {
+  try {
+    localStorage.setItem(
+      SAVE_KEY,JSON.stringify({player,meta})
+    );
+    $("saveStatus").textContent =
+      "✓ Прогресс сохранён в этом браузере";
+  } catch {
+    $("saveStatus").textContent =
+      "Сохранение недоступно. Проверь настройки браузера.";
+  }
+}
+
+function load() {
+  try {
+    const data = JSON.parse(localStorage.getItem(SAVE_KEY));
+
+    if(data && data.meta &&
+       Array.isArray(data.meta.achievements)) {
+      meta = {...meta,...data.meta};
+      player = data.player || null;
+    }
+  } catch {}
+}
+
+function modal(title,text,choices=[],canClose=true) {
+  $("modalTitle").textContent = title;
+  $("modalText").innerHTML = text;
+  $("choices").replaceChildren();
+
+  const all = [...choices];
+
+  if(canClose) {
+    all.push({label:"← Назад",run:closeModal});
+  }
+
+  all.forEach(item=>{
+    const button = document.createElement("button");
+    button.textContent = item.label;
+    button.disabled = Boolean(item.disabled);
+
+    if(item.primary) button.className="primary";
+
+    if(item.desc) {
+      const small = document.createElement("small");
+      small.textContent = item.desc;
+      button.appendChild(small);
+    }
+
+    button.onclick = ()=>{
+      if(button.disabled) return;
+      closeModal();
+      item.run();
+    };
+
+    $("choices").appendChild(button);
+  });
+
+  $("overlay").classList.remove("hidden");
+  $("choices").querySelector("button:not(:disabled)")?.focus();
+}
+
+function closeModal() {
+  $("overlay").classList.add("hidden");
+}
+
+function log(text,type="") {
+  player.history.unshift({
+    age:player.age,
+    year:player.year,
+    text,
+    type
+  });
+}
+
+function change(effects) {
+  for(const [key,value] of Object.entries(effects)) {
+    if(key==="money") {
+      player.money = Math.max(0,player.money+value);
+    } else if(key in statInfo) {
+      player[key] = clamp(player[key]+value);
+    }
+  }
+}
+
+function ageText(n) {
+  const last = n%10;
+  const two = n%100;
+  const word = two>=11 && two<=14 ? "лет" :
+    last===1 ? "год" :
+    last>=2 && last<=4 ? "года" : "лет";
+
+  return `${n} ${word}`;
+}
+
+function birth() {
+  closeModal();
+
+  const country = weighted(countries,c=>c[2]);
+  const family = weighted(families,f=>f.weight);
+  const talent = weighted(talents,t=>t.weight);
+  const female = chance(.5);
+
+  let surname = pick(country[5]);
+
+  if(female && ["Россия","Казахстан"].includes(country[1])) {
+    surname += "а";
+  }
+
+  const name = pick(country[female?4:3])+" "+surname;
+  const birthYear = random(1900,2026);
+
+  const totalCountryWeight =
+    countries.reduce((s,c)=>s+c[2],0);
+
+  const probability =
+    (country[2]/totalCountryWeight)*
+    (family.weight/100)*
+    (talent.weight/100)*.5;
+
+  player = {
+    name,
+    female,
+    country:country[0]+" "+country[1],
+    countryName:country[1],
+    family:family.name,
+    gift:family.gift,
+    talent:talent.name,
+    age:0,
+    year:birthYear,
+    birthYear,
+    money:family.money,
+    rarity:Math.round(1/probability),
+
+    health:random(68,100),
+    happiness:random(55,95),
+    intellect:random(25,85),
+    strength:random(20,65),
+    charisma:random(25,85),
+    luck:random(5,100),
+    stress:0,
+
+    skin:pick(["#f4c7a5","#e9ac7e","#c98557","#965634","#6f402b"]),
+    hair:pick(["#241b18","#4b3024","#8e5b36","#d5aa68","#28252c"]),
+    shirt:pick(["#8b5cf6","#3b82f6","#14b8a6","#e879a4","#f97316"]),
+
+    job:null,
+    salary:0,
+    jobLevel:0,
+    degree:false,
+    studying:0,
+    partner:false,
+    married:false,
+    children:0,
+    friends:0,
+    relationship:0,
+    house:null,
+    houseValue:0,
+    car:null,
+    carValue:0,
+    company:false,
+    companyLevel:0,
+    visited:[],
+    earned:0,
+    promotions:0,
+    happinessTotal:0,
+    actions:3,
+    history:[],
+    pending:null,
+    flags:{},
+    dead:false,
+    deathReason:""
+  };
+
+  const talentEffects = {
+    "Спорт":{strength:28},
+    "Музыка":{charisma:15},
+    "Общительность":{charisma:25},
+    "Творчество":{happiness:10,charisma:10},
+    "Математика":{intellect:20},
+    "Предпринимательство":{charisma:12,luck:10},
+    "Фотографическая память":{intellect:30},
+    "Универсальный гений":{
+      intellect:60,charisma:25,strength:20,luck:20
+    }
+  };
+
+  change(talentEffects[player.talent] || {});
+
+  meta.lives++;
+
+  log(`👶 На свет появился новый человек — ${player.name}.`,"special");
+  log(`🌍 Место рождения: ${player.country}.`);
+  log(`👨‍👩‍👧 Семья: ${player.family}.`);
+
+  if(player.talent!=="Без явного таланта") {
+    log(`✨ Врождённый талант: ${player.talent}.`,"good");
+  }
+
+  checkAchievements();
+  render();
+  save();
+  sound(740);
+
+  modal(
+    "🌍 Новая жизнь",
+    `<div style="text-align:center">
+      <div style="font-size:60px">👶</div>
+      <h2>${escapeHtml(player.name)}</h2>
+      <p>${escapeHtml(player.country)} · ${birthYear} год</p>
+      <p>Семья: <b>${escapeHtml(player.family)}</b><br>
+      Талант: <b>${escapeHtml(player.talent)}</b></p>
+      <div class="tag">Редкость: 1 из ${fmt(player.rarity)}</div>
+      <p style="margin-top:18px">Твоя история только начинается.</p>
+    </div>`,
+    [{label:"Начать жизнь →",primary:true,run:()=>{}}],
+    false
+  );
+}
+
+function avatar() {
+  const p = player;
+
+  const hair = p.age>=65 ? "#b9bec9" : p.hair;
+  const happy = p.happiness>=45;
+  const baby = p.age<4;
+  const old = p.age>=60;
+
+  const mouth = happy
+    ? "M46 77 Q60 89 74 77"
+    : "M46 82 Q60 71 74 82";
+
+  return `
+  <svg viewBox="0 0 120 120" aria-label="Портрет персонажа">
+    <ellipse cx="60" cy="130" rx="49" ry="35" fill="${p.shirt}"/>
+    <rect x="49" y="83" width="22" height="23"
+      rx="9" fill="${p.skin}"/>
+
+    ${p.female && !baby ?
+      `<path d="M20 60 Q9 7 60 9 Q112 7 100 101
+       L85 106 L34 106 L20 95Z" fill="${hair}"/>` : ""}
+
+    <circle cx="23" cy="61" r="9" fill="${p.skin}"/>
+    <circle cx="97" cy="61" r="9" fill="${p.skin}"/>
+
+    <ellipse cx="60" cy="58" rx="${baby?39:36}"
+      ry="${baby?38:42}" fill="${p.skin}"/>
+
+    ${baby ? `
+      <path d="M53 22 Q74 2 69 20" fill="none"
+       stroke="${hair}" stroke-width="5" stroke-linecap="round"/>
+    ` : `
+      <path d="M24 54 Q10 10 58 10 Q106 9 97 51
+       Q79 46 71 28 Q53 48 24 54Z" fill="${hair}"/>
+    `}
+
+    <circle cx="45" cy="58" r="${baby?5:4}" fill="#20202a"/>
+    <circle cx="75" cy="58" r="${baby?5:4}" fill="#20202a"/>
+    <circle cx="46" cy="57" r="1.3" fill="white"/>
+    <circle cx="76" cy="57" r="1.3" fill="white"/>
+
+    <path d="M59 62 L56 69 L62 69"
+      stroke="#593625" opacity=".35"
+      stroke-width="2" fill="none"/>
+
+    <path d="${mouth}" fill="none" stroke="#743d3d"
+      stroke-width="3" stroke-linecap="round"/>
+
+    ${old ? `
+      <path d="M39 43 L79 43 M43 38 L75 38
+       M30 62 L37 65 M83 65 L91 62"
+       stroke="#533725" stroke-width="1.4"
+       opacity=".35" fill="none"/>
+    ` : ""}
+
+    ${p.intellect>=80 && p.age>=10 ? `
+      <g fill="none" stroke="#323246" stroke-width="2">
+        <circle cx="45" cy="58" r="11"/>
+        <circle cx="75" cy="58" r="11"/>
+        <path d="M56 58 H64"/>
+      </g>
+    ` : ""}
+  </svg>`;
+}
+
+function render() {
+  $("start").classList.toggle("hidden",Boolean(player));
+  $("game").classList.toggle("hidden",!player);
+
+  $("livesCount").textContent = meta.lives;
+  $("bestAge").textContent = meta.bestAge;
+  $("achievementCount").textContent =
+    `${meta.achievements.length}/${achievements.length}`;
+
+  if(!player) return;
+
+  const p = player;
+
+  $("avatar").innerHTML = avatar();
+  $("name").textContent = p.name;
+  $("country").textContent = p.country;
+
+  $("rarity").textContent = `✦ 1 из ${fmt(p.rarity)}`;
+
+  $("rarity").style.color =
+    p.rarity>=1000000 ? "#fbbf24" :
+    p.rarity>=100000 ? "#f472b6" :
+    p.rarity>=10000 ? "#a78bfa" :
+    p.rarity>=1000 ? "#60a5fa" : "#4ade80";
+
+  $("money").textContent = cash(p.money);
+
+  $("income").textContent = p.dead
+    ? "Жизнь завершена"
+    : p.job
+    ? `Зарплата: ${cash(p.salary)} / год`
+    : p.age<18
+    ? "На обеспечении семьи"
+    : "Нет постоянной работы";
+
+  $("year").textContent = p.year;
+  $("age").textContent = ageText(p.age);
+
+  $("energy").textContent = `⚡ Действий: ${p.actions}/3`;
+
+  $("nextYear").textContent =
+    p.dead ? "📜 Итоги жизни" : "+ Прожить год";
+
+  $("stats").innerHTML =
+    Object.entries(statInfo).map(([key,[label,color]])=>`
+      <div class="stat">
+        <div class="stat-label">
+          <span>${label}</span>
+          <b>${p[key]}%</b>
+        </div>
+        <div class="track">
+          <div class="fill"
+            style="width:${p[key]}%;background:${color}">
+          </div>
+        </div>
+      </div>
+    `).join("");
+
+  const educationText = p.degree
+    ? "Высшее"
+    : p.studying>0
+    ? "Студент"
+    : p.age<6
+    ? "Дошкольник"
+    : p.age<18
+    ? "Школьник"
+    : "Среднее";
+
+  const details = [
+    ["🎂 Рождение",p.birthYear+" г."],
+    ["🧬 Пол",p.female?"Женский":"Мужской"],
+    ["👪 Семья",p.family],
+    ["✨ Талант",p.talent],
+    ["🎓 Образование",educationText],
+    ["💼 Работа",p.job||"Нет"],
+    ["❤️ Отношения",p.married?"В браке":p.partner?"В отношениях":"Нет"],
+    ["👶 Дети",p.children],
+    ["👥 Друзья",p.friends],
+    ["🏠 Жильё",p.house||"Нет собственности"],
+    ["🚗 Машина",p.car||"Нет"],
+    ["📈 Бизнес",p.company?`Уровень ${p.companyLevel}`:"Нет"]
+  ];
+
+  $("details").innerHTML = details.map(([a,b])=>`
+    <div class="detail">
+      <span class="muted">${a}</span>
+      <span>${escapeHtml(b)}</span>
+    </div>
+  `).join("");
+
+  $("historyCount").textContent = `${p.history.length} записей`;
+
+  $("history").innerHTML = p.history.map(entry=>`
+    <div class="entry">
+      <time>${entry.year} год · ${ageText(entry.age)}</time>
+      <span class="${["good","bad","special"].includes(entry.type)
+        ?entry.type:""}">${escapeHtml(entry.text)}</span>
+    </div>
+  `).join("");
+
+  $("history").scrollTop=0;
+
+  document.querySelectorAll(".action-grid button").forEach(
+    (button,i)=>button.disabled = p.dead && i!==8
+  );
+}
+
+function unlock(id) {
+  if(meta.achievements.includes(id)) return;
+
+  meta.achievements.push(id);
+  const a = achievements.find(item=>item[0]===id);
+
+  if(a) {
+    toast(`🏆 Достижение: ${a[2]}`);
+    sound(880);
+  }
+}
+
+function checkAchievements() {
+  if(!player) return;
+
+  const p = player;
+
+  unlock("first");
+
+  if(p.age>=18) unlock("adult");
+  if(p.degree) unlock("degree");
+  if(p.job) unlock("work");
+  if(p.married) unlock("love");
+  if(p.children>0) unlock("child");
+  if(p.money>=1000000) unlock("million");
+
+  if(p.money>=1000000 &&
+    ["Бедная","Очень бедная"].includes(p.family)) {
+    unlock("rich");
+  }
+
+  if(p.intellect>=100) unlock("genius");
+  if(p.strength>=100) unlock("athlete");
+  if(p.happiness>=100) unlock("happy");
+  if(p.house) unlock("house");
+  if(p.company) unlock("company");
+  if(p.visited.length>=10) unlock("travel");
+  if(p.age>=100) unlock("old");
+  if(meta.lives>=10) unlock("ten");
+  if(p.rarity>=100000) unlock("rare");
+}
+
+function showAchievements() {
+  modal(
+    "🏆 Достижения",
+    `<p>Получено: ${meta.achievements.length}
+    из ${achievements.length}</p>`+
+
+    achievements.map(([id,icon,title,desc])=>{
+      const done = meta.achievements.includes(id);
+      return `
+        <div class="achievement ${done?"":"locked"}">
+          <span class="achievement-icon">${icon}</span>
+          <div>
+            <b>${title} ${done?"✓":""}</b><br>
+            <small>${desc}</small>
+          </div>
+        </div>
+      `;
+    }).join("")
+  );
+}
+
+const events = [
+  {
+    id:"schoolFriend",
+    min:6,max:12,
+    title:"👋 Новый знакомый",
+    text:"На перемене ты замечаешь ребёнка, который сидит в одиночестве. Что будешь делать?",
+    choices:[
+      ["Подойти и познакомиться",
+        "У тебя появился новый друг!",
+        {happiness:9,charisma:5},
+        {friend:1,flag:"schoolFriend"}],
+
+      ["Предложить поиграть вместе",
+        "Вы отлично провели время.",
+        {happiness:12,strength:3},
+        {friend:1}],
+
+      ["Продолжить читать книгу",
+        "Ты узнал много нового.",
+        {intellect:5}]
+    ]
+  },
+  {
+    id:"pet",
+    min:5,max:17,
+    title:"🐶 Бездомный щенок",
+    text:"По дороге домой ты находишь маленького щенка.",
+    choices:[
+      ["Попросить семью взять его домой",
+        "У тебя появился верный друг.",
+        {happiness:14,stress:-5},
+        {flag:"pet"}],
+
+      ["Помочь найти хозяина",
+        "Щенка забрала добрая семья.",
+        {happiness:6,charisma:4}],
+
+      ["Позвать взрослых на помощь",
+        "Взрослые позаботились о щенке.",
+        {happiness:3}]
+    ]
+  },
+  {
+    id:"olympiad",
+    min:12,max:17,
+    title:"🏅 Школьная олимпиада",
+    text:"Учитель предлагает представить школу на олимпиаде. Подготовка займёт много времени.",
+    choices:[
+      ["Серьёзно подготовиться",
+        "Ты отлично выступил и получил награду.",
+        {intellect:12,stress:13},
+        {flag:"olympiad"}],
+
+      ["Участвовать ради опыта",
+        "Ты приобрёл полезный опыт.",
+        {intellect:6,happiness:4}],
+
+      ["Отказаться",
+        "У тебя появилось свободное время.",
+        {happiness:7,stress:-8}]
+    ]
+  },
+  {
+    id:"summer",
+    min:10,max:17,
+    title:"☀️ Летние каникулы",
+    text:"Впереди целое лето. Чем займёшься?",
+    choices:[
+      ["Заниматься спортом",
+        "За лето ты стал заметно сильнее.",
+        {strength:12,health:7}],
+
+      ["Много читать",
+        "Ты прочитал десятки книг.",
+        {intellect:10}],
+
+      ["Гулять с друзьями",
+        "Это лето запомнится надолго.",
+        {charisma:8,happiness:10},
+        {friend:1}]
+    ]
+  },
+  {
+    id:"schoolPlay",
+    min:7,max:17,
+    title:"🎭 Школьный спектакль",
+    text:"Тебе предлагают главную роль в школьном спектакле.",
+    choices:[
+      ["Согласиться",
+        "Зрители встретили тебя аплодисментами.",
+        {charisma:12,stress:5}],
+
+      ["Помогать за кулисами",
+        "Ты познакомился с интересными людьми.",
+        {charisma:5,intellect:3},
+        {friend:1}],
+
+      ["Отказаться",
+        "Ты решил сосредоточиться на учёбе.",
+        {intellect:4}]
+    ]
+  },
+  {
+    id:"lostWallet",
+    min:12,max:100,
+    title:"👛 Потерянный кошелёк",
+    text:"Ты находишь кошелёк с деньгами и контактами владельца.",
+    choices:[
+      ["Вернуть владельцу",
+        "Владелец поблагодарил тебя и дал награду.",
+        {money:100,happiness:8,charisma:3}],
+
+      ["Передать находку сотрудникам службы порядка",
+        "Ты поступил ответственно.",
+        {happiness:5,stress:-3}],
+
+      ["Пройти мимо",
+        "Ты решил не вмешиваться.",
+        {}]
+    ]
+  },
+  {
+    id:"oldFriend",
+    min:22,max:65,
+    requires:"schoolFriend",
+    title:"🤝 Старый школьный друг",
+    text:"Друг, с которым ты познакомился в школе, предлагает поучаствовать в прибыльном проекте.",
+    choices:[
+      ["Согласиться",
+        "Благодаря старой дружбе ты заработал $8 000.",
+        {money:8000,stress:8,happiness:8}],
+
+      ["Встретиться за чашкой чая",
+        "Вы долго вспоминали школьные годы.",
+        {happiness:13,stress:-10}],
+
+      ["Вежливо отказаться",
+        "Ты решил не менять свои планы.",
+        {stress:-3}]
+    ]
+  },
+  {
+    id:"grant",
+    min:18,max:25,
+    requires:"olympiad",
+    title:"🎓 Награда за успехи",
+    text:"Школьные достижения помогли тебе получить предложение образовательного гранта.",
+    choices:[
+      ["Принять грант",
+        "Ты получил $6 000 на развитие.",
+        {money:6000,intellect:6}],
+
+      ["Передать возможность другому",
+        "Ты помог другому студенту.",
+        {happiness:12,charisma:4}]
+    ]
+  },
+  {
+    id:"investment",
+    min:18,max:80,
+    title:"📈 Необычное предложение",
+    text:"Знакомый предлагает вложить $1 000 в небольшой проект. Результат неизвестен.",
+    choices:[
+      ["Вложить $1 000",
+        "Ты решил попробовать.",
+        {},
+        {cost:1000,risk:true}],
+
+      ["Сначала изучить рынок",
+        "Ты получил новые знания о финансах.",
+        {intellect:5}],
+
+      ["Отказаться",
+        "Твои накопления остались в безопасности.",
+        {stress:-4}]
+    ]
+  },
+  {
+    id:"vacation",
+    min:18,max:95,
+    title:"🏖️ Возможность отдохнуть",
+    text:"У тебя появилась свободная неделя.",
+    choices:[
+      ["Отправиться в отпуск — $700",
+        "Отдых помог тебе восстановить силы.",
+        {health:7,happiness:16,stress:-25},
+        {cost:700}],
+
+      ["Отдохнуть дома",
+        "Ты хорошо выспался.",
+        {health:3,happiness:5,stress:-12}],
+
+      ["Посвятить время саморазвитию",
+        "Ты освоил новые навыки.",
+        {intellect:7,stress:3}]
+    ]
+  },
+  {
+    id:"unexpectedMoney",
+    min:18,max:90,
+    title:"💰 Неожиданное наследство",
+    text:"Дальний родственник оставил тебе небольшое наследство. Как им распорядиться?",
+    choices:[
+      ["Оставить деньги себе",
+        "Ты получил наследство в размере $12 000.",
+        {money:12000,happiness:5}],
+
+      ["Разделить с близкими",
+        "Ты поделился наследством с семьёй.",
+        {money:6000,happiness:15,charisma:6}],
+
+      ["Пожертвовать на благотворительность",
+        "Ты помог многим людям.",
+        {happiness:20,charisma:10}]
+    ]
+  },
+  {
+    id:"careerOpportunity",
+    min:22,max:70,
+    job:true,
+    title:"💼 Ответственное задание",
+    text:"Руководство предлагает тебе возглавить важный проект.",
+    choices:[
+      ["Взять ответственность",
+        "Ты успешно справился и получил премию.",
+        {money:5000,stress:18,charisma:7}],
+
+      ["Собрать команду",
+        "Совместная работа дала хороший результат.",
+        {money:2500,charisma:10,stress:5}],
+
+      ["Отказаться",
+        "Ты решил сохранить баланс между работой и жизнью.",
+        {happiness:6,stress:-10}]
+    ]
+  },
+  {
+    id:"socialMedia",
+    min:16,max:85,year:2005,
+    title:"📱 Неожиданная популярность",
+    text:"Твоя публикация собрала сотни тысяч просмотров!",
+    choices:[
+      ["Начать вести блог",
+        "Ты получил первых подписчиков и рекламный доход.",
+        {money:1500,charisma:12,stress:8},
+        {flag:"blog"}],
+
+      ["Использовать популярность для помощи другим",
+        "Ты организовал полезную инициативу.",
+        {happiness:13,charisma:9}],
+
+      ["Оставить всё как есть",
+        "Ты вернулся к привычной жизни.",
+        {stress:-7}]
+    ]
+  },
+  {
+    id:"blogDeal",
+    min:18,max:85,year:2005,
+    requires:"blog",
+    title:"🎥 Рекламный контракт",
+    text:"Благодаря своему блогу ты получил предложение о сотрудничестве.",
+    choices:[
+      ["Подписать контракт",
+        "Контракт принёс тебе $15 000.",
+        {money:15000,stress:12}],
+
+      ["Сосредоточиться на творчестве",
+        "Аудитория оценила твою искренность.",
+        {happiness:15,charisma:10}]
+    ]
+  },
+  {
+    id:"mentor",
+    min:30,max:95,
+    title:"📚 Возможность стать наставником",
+    text:"Молодой человек просит тебя поделиться жизненным опытом.",
+    choices:[
+      ["Стать наставником",
+        "Ты помог другому человеку найти свой путь.",
+        {happiness:12,charisma:7,stress:3}],
+
+      ["Дать несколько советов",
+        "Твои советы оказались полезными.",
+        {happiness:6}],
+
+      ["Отказаться",
+        "Ты решил уделить время себе.",
+        {stress:-6}]
+    ]
+  },
+  {
+    id:"reunion",
+    min:45,max:95,
+    title:"📸 Встреча выпускников",
+    text:"Бывшие одноклассники приглашают тебя на встречу.",
+    choices:[
+      ["Пойти на встречу",
+        "Вы прекрасно провели вечер.",
+        {happiness:14,charisma:5},
+        {friend:1}],
+
+      ["Остаться дома",
+        "Ты спокойно провёл вечер.",
+        {stress:-8,health:2}]
+    ]
+  },
+  {
+    id:"memoirs",
+    min:65,max:110,
+    title:"📖 История твоей жизни",
+    text:"Близкие предлагают тебе написать воспоминания о своей жизни.",
+    choices:[
+      ["Написать книгу",
+        "Твои воспоминания сохранились для будущих поколений.",
+        {happiness:20,intellect:5},
+        {flag:"book"}],
+
+      ["Собрать семейный альбом",
+        "Альбом стал семейной реликвией.",
+        {happiness:15,stress:-10}],
+
+      ["Оставить воспоминания при себе",
+        "Ты решил наслаждаться настоящим.",
+        {stress:-12}]
+    ]
+  }
+];
+
+function generateEvent() {
+  const p = player;
+
+  const available = events.filter(e=>
+    p.age>=e.min &&
+    p.age<=e.max &&
+    (!e.year || p.year>=e.year) &&
+    (!e.requires || p.flags[e.requires]) &&
+    (!e.job || p.job) &&
+    !p.flags["event_"+e.id]
+  );
+
+  if(available.length && chance(.58)) {
+    const selected = pick(available);
+    p.pending = selected.id;
+  }
+}
+
+function showEvent() {
+  const p = player;
+  const event = events.find(e=>e.id===p.pending);
+
+  if(!event) {
+    p.pending=null;
+    save();
+    return;
+  }
+
+  modal(event.title,event.text,
+    event.choices.map(([label,text,effects,extra={}])=>({
+      label,
+      disabled:p.money<(extra.cost||0),
+      run:()=>{
+        p.money-=extra.cost||0;
+        change(effects);
+
+        if(extra.friend) p.friends+=extra.friend;
+        if(extra.flag) p.flags[extra.flag]=true;
+
+        log(text,"good");
+
+        if(extra.risk) {
+          if(chance(.35+p.luck/300)) {
+            p.money+=3500;
+            p.earned+=2500;
+            log("📈 Проект оказался успешным! Получено $3 500.","good");
+          } else {
+            change({happiness:-7,stress:7});
+            log("📉 Проект не окупился. Потеряно $1 000.","bad");
+          }
+        }
+
+        p.flags["event_"+event.id]=true;
+        p.pending=null;
+
+        checkAchievements();
+        render();
+        save();
+        sound();
+      }
+    })),
+    false
+  );
+}
+
+function nextYear() {
+  const p = player;
+
+  if(!p) return;
+  if(p.dead) return deathScreen();
+  if(p.pending) return showEvent();
+
+  p.age++;
+  p.year++;
+  p.actions=3;
+  p.happinessTotal+=p.happiness;
+
+  meta.bestAge=Math.max(meta.bestAge,p.age);
+
+  sound(390);
+
+  log(`Наступил ${p.year} год. Тебе ${ageText(p.age)}.`);
+
+  change({
+    happiness:random(-5,3),
+    health:random(-2,2),
+    stress:random(-3,4)
+  });
+
+  if(p.age<18) {
+    p.money+=p.gift;
+
+    if(p.age>=6) {
+      change({intellect:random(0,3),strength:random(0,2)});
+    }
+  }
+
+  if(p.age===1) log("👶 Твои первые шаги!","good");
+  if(p.age===3) log("🧸 Ты начал активно познавать окружающий мир.");
+  if(p.age===6) log("🎒 Первый день в школе!","special");
+  if(p.age===10) log("🎂 Твой первый юбилей!","special");
+  if(p.age===16) log("💼 Теперь тебе доступна первая работа.","special");
+
+  if(p.age===18) {
+    log("🎓 Школа окончена. Начинается взрослая жизнь!","special");
+    log("Теперь доступны университет, бизнес и покупка имущества.");
+    p.money+=1000;
+  }
+
+  if(p.age===30) log("🎉 Тебе 30 лет. Время больших свершений!");
+  if(p.age===50) log("🎉 Половина века позади!");
+  if(p.age===65) log("🌅 Теперь тебе доступна игровая пенсия.");
+  if(p.age===100) log("💯 Невероятно! Тебе исполнилось 100 лет!","special");
+
+  if(p.studying>0) {
+    p.studying--;
+    change({intellect:4,stress:4});
+
+    if(p.studying===0) {
+      p.degree=true;
+      log("🎓 Ты окончил университет и получил диплом!","special");
+    } else {
+      log(`🎓 До выпуска осталось лет: ${p.studying}.`);
+    }
+  }
+
+  if(p.job) {
+    p.money+=p.salary;
+    p.earned+=p.salary;
+
+    change({stress:random(2,7)});
+
+    log(`💼 Зарплата за год: ${cash(p.salary)}.`,"good");
+
+    if(p.jobLevel<8 && chance(.07+p.intellect/1000)) {
+      promote();
+    }
+  }
+
+  if(p.age>=65) {
+    p.money+=12000;
+    p.earned+=12000;
+    log("👴 Получена пенсия: $12 000.","good");
+  }
+
+  if(p.company) {
+    const success = chance(
+      .56+p.intellect/500+
+      (p.talent==="Предпринимательство"?.12:0)
+    );
+
+    if(success) {
+      const profit=random(4000,18000)*p.companyLevel;
+      p.money+=profit;
+      p.earned+=profit;
+
+      log(`📈 Бизнес принёс ${cash(profit)} прибыли.`,"good");
+    } else {
+      const loss=Math.min(p.money,random(2000,9000)*p.companyLevel);
+      p.money-=loss;
+
+      log(`📉 Убыток бизнеса: ${cash(loss)}.`,"bad");
+
+      if(p.money===0) {
+        p.company=false;
+        p.companyLevel=0;
+        log("Компания закрылась из-за нехватки средств.","bad");
+      }
+    }
+
+    change({stress:6});
+  }
+
+  if(p.age>=18) {
+    const expenses =
+      (p.house?4500:8000)+
+      p.children*1800+
+      (p.car?1200:0);
+
+    const paid=Math.min(expenses,p.money);
+    p.money-=paid;
+
+    if(paid<expenses) {
+      change({happiness:-7,stress:10});
+      log("💸 Денег не хватает на все расходы.","bad");
+    } else {
+      log(`💳 Годовые расходы: ${cash(expenses)}.`);
+    }
+  }
+
+  if(p.partner) {
+    p.relationship=clamp(p.relationship-random(0,6));
+
+    if(p.relationship<=10) {
+      p.partner=false;
+      p.married=false;
+      p.relationship=0;
+      change({happiness:-18,stress:12});
+      log("💔 Ваши отношения закончились.","bad");
+    }
+  }
+
+  if(p.age>=40) change({health:-1});
+  if(p.age>=60) change({health:-random(1,3),strength:-1});
+  if(p.age>=80) change({health:-random(1,4),strength:-2});
+
+  if(p.stress>75) {
+    change({health:-5,happiness:-6});
+    log("😰 Высокий уровень стресса ухудшает здоровье.","bad");
+  }
+
+  if(p.happiness<20) change({stress:6});
+
+  if(chance(.08)) {
+    const damage=random(4,15);
+    change({health:-damage});
+    log(`🤒 Ты заболел. Здоровье −${damage}.`,"bad");
+  }
+
+  if(chance(.015+p.luck/10000) && p.age>=18) {
+    const reward=random(200,5000);
+    p.money+=reward;
+    log(`🍀 Удачный день! Получено ${cash(reward)}.`,"good");
+  }
+
+  if(chance(.12)) {
+    const smallEvents=[
+      ["🌅 Прекрасный день подарил тебе хорошее настроение.",{happiness:5}],
+      ["📚 Ты узнал кое-что интересное.",{intellect:3}],
+      ["🌧️ Неудачная неделя немного испортила настроение.",{happiness:-4}],
+      ["😌 Тебе удалось хорошо отдохнуть.",{stress:-8}],
+      ["🚶 Приятная прогулка помогла восстановить силы.",{health:3}]
+    ];
+
+    const [text,effects]=pick(smallEvents);
+    change(effects);
+    log(text);
+  }
+
+  checkAchievements();
+
+  const ageRisk = p.age<65 ? 0 :
+    Math.min(.7,Math.pow((p.age-64)/55,3)*.45);
+
+  if(p.health<=0) {
+    return die("Здоровье иссякло");
+  }
+
+  if(p.age>=115 || chance(ageRisk)) {
+    return die("Естественные причины");
+  }
+
+  generateEvent();
+  render();
+  save();
+
+  if(p.pending) showEvent();
+}
+
+function act(text,cost,effects={},after=null) {
+  const p=player;
+
+  if(!p || p.dead || p.pending) return;
+
+  if(p.actions<=0) {
+    toast("Действия закончились. Проживи следующий год.");
+    return;
+  }
+
+  if(p.money<cost) {
+    toast("Недостаточно денег.");
+    return;
+  }
+
+  p.actions--;
+  p.money-=cost;
+
+  change(effects);
+  log(text,"good");
+
+  if(after) after();
+
+  if(p.health<=0) {
+    die("Здоровье иссякло");
+    return;
+  }
+
+  sound();
+  checkAchievements();
+  render();
+  save();
+}
+
+function requireAge(n) {
+  if(player.age<n) {
+    toast(`Это действие доступно с ${n} лет.`);
+    return false;
+  }
+  return true;
+}
+
+function education() {
+  if(!requireAge(6)) return;
+
+  const p=player;
+
+  modal("🎓 Образование",
+    `Интеллект: <b>${p.intellect}%</b><br>
+    ${p.degree?"У тебя уже есть высшее образование.":
+    p.studying?`До выпуска: ${p.studying} г.`:
+    "Знания открывают новые возможности."}`,
+    [
+      {
+        label:"📚 Читать книги",
+        desc:"+5 интеллекта, +2 стресса",
+        run:()=>act("📚 Ты прочитал полезную книгу.",0,
+          {intellect:5,stress:2})
+      },
+      {
+        label:"📝 Усиленно заниматься",
+        desc:"+8 интеллекта, +8 стресса",
+        run:()=>act("📝 Ты посвятил время учёбе.",0,
+          {intellect:8,stress:8})
+      },
+      {
+        label:"🎓 Поступить в университет",
+        desc:"$2 000 · 4 года · с 18 лет · интеллект 50+",
+        disabled:p.age<18 || p.intellect<50 ||
+          p.degree || p.studying>0 || p.money<2000,
+        run:()=>act("🎓 Ты поступил в университет.",2000,
+          {happiness:8},()=>p.studying=4)
+      },
+      {
+        label:"🏫 Дополнительные курсы",
+        desc:"$500 · +10 интеллекта",
+        disabled:p.money<500,
+        run:()=>act("🏫 Ты окончил дополнительные курсы.",500,
+          {intellect:10})
+      }
+    ]
+  );
+}
+
+function promote() {
+  const p=player;
+  if(!p.job || p.jobLevel>=8) return;
+
+  p.jobLevel++;
+  p.promotions++;
+  p.salary=Math.round(p.salary*1.18);
+
+  log(`🚀 Повышение! Новая зарплата: ${cash(p.salary)}.`,"special");
+}
+
+function career() {
+  if(!requireAge(16)) return;
+
+  const p=player;
+
+  const choices=jobs.map(job=>({
+    label:`${job.name} — ${cash(job.salary)} / год`,
+    desc:`Возраст ${job.age}+ · интеллект ${job.iq}+`+
+      (job.degree?" · диплом":"")+
+      (job.str?` · сила ${job.str}+`:"")+
+      (job.year?` · с ${job.year} г.`:""),
+    disabled:
+      p.age<job.age ||
+      p.intellect<job.iq ||
+      (job.degree&&!p.degree) ||
+      (job.str&&p.strength<job.str) ||
+      (job.year&&p.year<job.year) ||
+      p.job===job.name,
+
+    run:()=>act(`💼 Новая работа: ${job.name}.`,0,
+      {happiness:5,stress:5},()=>{
+        p.job=job.name;
+        p.salary=job.salary;
+        p.jobLevel=1;
+      })
+  }));
+
+  if(p.job) {
+    choices.unshift({
+      label:"📈 Попросить повышение",
+      desc:`Текущий уровень: ${p.jobLevel}/8`,
+      disabled:p.jobLevel>=8,
+      run:()=>act("Ты обсудил повышение с начальством.",0,
+        {stress:6},()=>{
+          if(chance(.2+p.charisma/250)) {
+            promote();
+          } else {
+            log("Начальство пока отказало.","bad");
+          }
+        })
+    });
+
+    choices.unshift({
+      label:"🚪 Уволиться",
+      run:()=>act("Ты уволился с работы.",0,
+        {stress:-15},()=>{
+          p.job=null;
+          p.salary=0;
+          p.jobLevel=0;
+        })
+    });
+  }
+
+  modal("💼 Карьера",
+    p.job?`Сейчас ты работаешь: <b>${p.job}</b>`:
+    "Выбери доступную профессию.",choices);
+}
+
+function relationships() {
+  if(!requireAge(5)) return;
+
+  const p=player;
+  const choices=[
+    {
+      label:"👥 Завести нового друга",
+      desc:"+1 друг, +5 харизмы",
+      run:()=>act("👥 У тебя появился новый друг!",0,
+        {happiness:7,charisma:5},()=>p.friends++)
+    },
+    {
+      label:"🎉 Провести время с друзьями",
+      desc:"+12 счастья, −10 стресса",
+      disabled:p.friends<1,
+      run:()=>act("🎉 Ты отлично провёл время с друзьями.",0,
+        {happiness:12,stress:-10})
+    }
+  ];
+
+  if(p.age>=18 && !p.partner) {
+    choices.push({
+      label:"❤️ Попробовать познакомиться",
+      desc:"Успех зависит от харизмы",
+      run:()=>act("Ты решил познакомиться с новым человеком.",0,
+        {},()=>{
+          if(chance(.25+p.charisma/170)) {
+            p.partner=true;
+            p.relationship=55;
+            change({happiness:18});
+            log("❤️ У тебя появились романтические отношения!","special");
+          } else {
+            log("На этот раз отношения не сложились.");
+          }
+        })
+    });
+  }
+
+  if(p.partner) {
+    choices.push({
+      label:"🌹 Провести время вместе",
+      desc:"+20 к отношениям",
+      run:()=>act("🌹 Вы провели чудесный день вместе.",0,
+        {happiness:12,stress:-8},
+        ()=>p.relationship=clamp(p.relationship+20))
+    });
+
+    if(!p.married) {
+      choices.push({
+        label:"💍 Сыграть свадьбу — $2 000",
+        desc:"Необходимо 75% отношений",
+        disabled:p.relationship<75 || p.money<2000,
+        run:()=>act("💍 Вы поженились!",2000,
+          {happiness:22},()=>p.married=true)
+      });
+    }
+
+    if(p.married && p.age>=20 && p.age<=60) {
+      choices.push({
+        label:"👶 Пополнить семью",
+        desc:"Рождение или усыновление ребёнка · $1 000",
+        disabled:p.money<1000,
+        run:()=>act("👶 В вашей семье появился ребёнок!",1000,
+          {happiness:18,stress:8},()=>p.children++)
+      });
+    }
+
+    choices.push({
+      label:"💔 Расстаться",
+      run:()=>act("💔 Ваши отношения закончились.",0,
+        {happiness:-12},()=>{
+          p.partner=false;
+          p.married=false;
+          p.relationship=0;
+        })
+    });
+  }
+
+  modal("❤️ Отношения",
+    `Друзей: ${p.friends}<br>
+     Детей: ${p.children}<br>
+     ${p.partner?`Крепость отношений: ${p.relationship}%`:
+     p.age<18?"Романтические отношения доступны с 18 лет.":
+     "Сейчас у тебя нет пары."}`,choices);
+}
+
+function activities() {
+  if(!requireAge(3)) return;
+
+  const p=player;
+
+  modal("🎯 Занятия",
+    "Каждое занятие расходует одно действие в текущем году.",
+    [
+      {
+        label:"🏋️ Тренироваться",
+        desc:"+8 силы, +4 здоровья",
+        run:()=>act("🏋️ Ты хорошо потренировался.",0,
+          {strength:8,health:4,happiness:3})
+      },
+      {
+        label:"🎨 Рисовать",
+        desc:"+8 счастья, −6 стресса",
+        run:()=>act("🎨 Ты создал красивый рисунок.",0,
+          {happiness:8,stress:-6})
+      },
+      {
+        label:"🎵 Заниматься музыкой",
+        desc:"+5 харизмы, +7 счастья",
+        run:()=>act("🎵 Ты посвятил время музыке.",0,
+          {charisma:5,happiness:7})
+      },
+      {
+        label:"🎮 Играть в видеоигры",
+        desc:"+12 счастья, −12 стресса",
+        disabled:p.year<1972,
+        run:()=>act("🎮 Ты отлично провёл время за игрой.",0,
+          {happiness:12,stress:-12})
+      },
+      {
+        label:"🧘 Медитировать",
+        desc:"−22 стресса",
+        run:()=>act("🧘 Ты обрёл внутреннее спокойствие.",0,
+          {stress:-22,happiness:5})
+      },
+      {
+        label:"💵 Подработать",
+        desc:"С 14 лет · доход от $100 до $1 500",
+        disabled:p.age<14,
+        run:()=>act("Ты нашёл временную подработку.",0,
+          {stress:7},()=>{
+            const amount=random(100,1500);
+            p.money+=amount;
+            p.earned+=amount;
+            log(`💵 Доход от подработки: ${cash(amount)}.`,"good");
+          })
+      }
+    ]);
+}
+
+function property() {
+  if(!requireAge(18)) return;
+
+  const p=player;
+  const choices=[];
+
+  const houses=[
+    ["Небольшая квартира",45000],
+    ["Загородный дом",120000],
+    ["Вилла",450000],
+    ["Роскошный особняк",2000000]
+  ];
+
+  const cars=[
+    ["Подержанный автомобиль",4500],
+    ["Семейный автомобиль",24000],
+    ["Спорткар",130000],
+    ["Суперкар",500000]
+  ];
+
+  if(!p.house) {
+    houses.forEach(([name,cost])=>choices.push({
+      label:`🏠 ${name} — ${cash(cost)}`,
+      disabled:p.money<cost,
+      run:()=>act(`🏠 Куплено жильё: ${name}.`,cost,
+        {happiness:18},()=>{
+          p.house=name;
+          p.houseValue=cost;
+        })
+    }));
+  } else {
+    const value=Math.round(p.houseValue*.9);
+
+    choices.push({
+      label:`Продать жильё за ${cash(value)}`,
+      run:()=>act("Ты продал недвижимость.",0,
+        {money:value},()=>{
+          p.house=null;
+          p.houseValue=0;
+        })
+    });
+  }
+
+  if(!p.car) {
+    cars.forEach(([name,cost])=>choices.push({
+      label:`🚗 ${name} — ${cash(cost)}`,
+      disabled:p.money<cost,
+      run:()=>act(`🚗 Куплен транспорт: ${name}.`,cost,
+        {happiness:12},()=>{
+          p.car=name;
+          p.carValue=cost;
+        })
+    }));
+  } else {
+    const value=Math.round(p.carValue*.7);
+
+    choices.push({
+      label:`Продать автомобиль за ${cash(value)}`,
+      run:()=>act("Ты продал автомобиль.",0,
+        {money:value},()=>{
+          p.car=null;
+          p.carValue=0;
+        })
+    });
+  }
+
+  modal("🏠 Имущество",
+    `Баланс: ${cash(p.money)}<br>
+    Собственное жильё уменьшает ежегодные расходы.`,
+    choices);
+}
+
+function healthMenu() {
+  const p=player;
+
+  modal("🏥 Здоровье",
+    `Здоровье: ${p.health}%<br>Стресс: ${p.stress}%`,
+    [
+      {
+        label:"😴 Хорошо отдохнуть",
+        desc:"+5 здоровья, −15 стресса",
+        run:()=>act("😴 Ты хорошо отдохнул.",0,
+          {health:5,stress:-15})
+      },
+      {
+        label:"🥗 Здоровое питание",
+        desc:"$150 · +10 здоровья",
+        disabled:p.money<150,
+        run:()=>act("🥗 Ты улучшил своё питание.",150,
+          {health:10,happiness:3})
+      },
+      {
+        label:"🩺 Посетить врача",
+        desc:"$500 · +22 здоровья",
+        disabled:p.money<500,
+        run:()=>act("🩺 Ты посетил врача.",500,
+          {health:22,stress:-5})
+      },
+      {
+        label:"🏖️ Восстановительный отдых",
+        desc:"$2 000 · +35 здоровья, −30 стресса",
+        disabled:p.money<2000,
+        run:()=>act("🏖️ Ты прошёл восстановительный курс.",2000,
+          {health:35,stress:-30,happiness:12})
+      }
+    ]);
+}
+
+function travel() {
+  if(!requireAge(18)) return;
+
+  const p=player;
+
+  const choices=countries
+    .filter(c=>c[1]!==p.countryName)
+    .map(c=>({
+      label:`${c[0]} ${c[1]} ${p.visited.includes(c[1])?"✓":""}`,
+      desc:"Стоимость поездки: $1 500",
+      disabled:p.money<1500,
+      run:()=>act(`✈️ Путешествие: ${c[0]} ${c[1]}.`,1500,
+        {happiness:16,stress:-15,intellect:2},()=>{
+          if(!p.visited.includes(c[1])) {
+            p.visited.push(c[1]);
+          }
+        })
+    }));
+
+  modal("✈️ Путешествия",
+    `Посещено других стран: ${p.visited.length}`,
+    choices);
+}
+
+function business() {
+  if(!requireAge(18)) return;
+
+  const p=player;
+  const choices=[];
+
+  if(!p.company) {
+    choices.push({
+      label:"🏢 Открыть компанию — $15 000",
+      desc:"Доход и убытки рассчитываются ежегодно.",
+      disabled:p.money<15000,
+      run:()=>act("🏢 Ты открыл собственную компанию.",15000,
+        {stress:12,happiness:12},()=>{
+          p.company=true;
+          p.companyLevel=1;
+        })
+    });
+  } else {
+    const cost=20000*p.companyLevel;
+
+    choices.push({
+      label:`📈 Расширить компанию — ${cash(cost)}`,
+      desc:`Уровень ${p.companyLevel}/10`,
+      disabled:p.money<cost || p.companyLevel>=10,
+      run:()=>act("📈 Твоя компания расширилась.",cost,
+        {stress:5},()=>p.companyLevel++)
+    });
+
+    choices.push({
+      label:"🏷️ Продать компанию",
+      desc:`Получить ${cash(p.companyLevel*10000)}`,
+      run:()=>act("Ты продал компанию.",0,
+        {money:p.companyLevel*10000,stress:-20},()=>{
+          p.company=false;
+          p.companyLevel=0;
+        })
+    });
+  }
+
+  modal("📈 Бизнес",
+    `Баланс: ${cash(p.money)}<br>
+    Предпринимательство может принести прибыль, но существует риск убытков.`,
+    choices);
+}
+
+function biography() {
+  const p=player;
+
+  modal("📋 Биография",
+    `<h3>${escapeHtml(p.name)}</h3>
+    <p>${escapeHtml(p.country)}<br>
+    ${p.birthYear} — ${p.year}<br>
+    Возраст: ${ageText(p.age)}</p>
+
+    <p>💵 Заработано трудом и бизнесом: <b>${cash(p.earned)}</b><br>
+    💰 Баланс: <b>${cash(p.money)}</b><br>
+    🎓 Диплом: ${p.degree?"Да":"Нет"}<br>
+    🚀 Повышений: ${p.promotions}<br>
+    👥 Друзей: ${p.friends}<br>
+    👶 Детей: ${p.children}<br>
+    ✈️ Посещено других стран: ${p.visited.length}<br>
+    🏠 Имущество: ${cash(p.houseValue+p.carValue)}</p>
+
+    <p>🎲 Игровая редкость рождения:<br>
+    <b>1 из ${fmt(p.rarity)}</b></p>
+
+    <small>Редкость рассчитывается по сочетанию страны, семьи,
+    пола и таланта внутри игровой модели.</small>`,
+    [
+      {
+        label:"📥 Скачать биографию",
+        run:downloadBiography
+      }
+    ]);
+}
+
+function downloadBiography() {
+  const p=player;
+
+  const text=[
+    "1 ИЗ 8 МИЛЛИАРДОВ",
+    "История жизни",
+    "",
+    p.name,
+    p.country,
+    `${p.birthYear} — ${p.year}`,
+    `Возраст: ${ageText(p.age)}`,
+    `Семья: ${p.family}`,
+    `Талант: ${p.talent}`,
+    `Баланс: ${cash(p.money)}`,
+    `Детей: ${p.children}`,
+    `Друзей: ${p.friends}`,
+    `Редкость: 1 из ${fmt(p.rarity)}`,
+    "",
+    "ХРОНОЛОГИЯ:",
+    "",
+    ...[...p.history].reverse().map(
+      e=>`${e.year} · ${ageText(e.age)} — ${e.text}`
+    )
+  ].join("\n");
+
+  const blob=new Blob(["\uFEFF"+text],{
+    type:"text/plain;charset=utf-8"
+  });
+
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement("a");
+  link.href=url;
+  link.download=`life-${p.birthYear}-${p.year}.txt`;
+  link.click();
+
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+function die(reason) {
+  player.dead=true;
+  player.deathReason=reason;
+  player.pending=null;
+
+  log(`🕊️ Жизнь завершилась. ${reason}.`,"special");
+
+  meta.bestAge=Math.max(meta.bestAge,player.age);
+
+  checkAchievements();
+  render();
+  save();
+  sound(220);
+
+  deathScreen();
+}
+
+function deathScreen() {
+  const p=player;
+
+  const avgHappiness=p.age
+    ? Math.round(p.happinessTotal/p.age)
+    : p.happiness;
+
+  const score=Math.round(
+    p.age*5+
+    avgHappiness*5+
+    p.intellect*2+
+    p.children*35+
+    p.friends*10+
+    p.visited.length*20+
+    (p.degree?100:0)+
+    Math.min(500,p.earned/5000)
+  );
+
+  const rank=score>=1700?"👑 Легендарная жизнь":
+    score>=1300?"💎 Выдающаяся жизнь":
+    score>=950?"🌟 Насыщенная жизнь":
+    score>=600?"✨ Интересная жизнь":
+    "🌱 Уникальная история";
+
+  modal("🕊️ История завершена",
+    `<div style="text-align:center">
+      <div style="font-size:52px">🕊️</div>
+      <h2>${escapeHtml(p.name)}</h2>
+      <p>${p.birthYear} — ${p.year}</p>
+      <h3 style="color:var(--purple)">${rank}</h3>
+      <p>${escapeHtml(p.deathReason)}</p>
+    </div>
+
+    <div class="details">
+      <p>⏳ Прожито: <b>${ageText(p.age)}</b><br>
+      💰 Заработано: <b>${cash(p.earned)}</b><br>
+      💼 Последняя работа: ${escapeHtml(p.job||"Нет")}<br>
+      ❤️ Дети: ${p.children}<br>
+      👥 Друзья: ${p.friends}<br>
+      🌍 Других стран посещено: ${p.visited.length}<br>
+      😊 Среднее счастье: ${avgHappiness}%<br>
+      🏆 Очки жизни: <b>${fmt(score)}</b></p>
+    </div>`,
+
+    [
+      {label:"✨ Родиться заново",primary:true,run:birth},
+      {label:"📥 Скачать историю жизни",run:downloadBiography},
+      {label:"📖 Посмотреть историю",run:()=>{}},
+      {label:"🏠 Главное меню",run:()=>{
+        player=null;
+        render();
+        save();
+      }}
+    ],
+    false
+  );
+}
+
+function settings() {
+  const options=[
+    {
+      label:meta.sound?"🔊 Звук: включён":"🔇 Звук: выключен",
+      run:()=>{
+        meta.sound=!meta.sound;
+        save();
+        sound();
+        settings();
+      }
+    },
+    {
+      label:"💾 Сохранить прогресс",
+      run:()=>{
+        save();
+        toast($("saveStatus").textContent);
+      }
+    }
+  ];
+
+  if(player) {
+    options.push({
+      label:"🔄 Начать новую жизнь",
+      run:()=>modal(
+        "Начать заново?",
+        "Текущая жизнь будет потеряна. Достижения и рекорды сохранятся.",
+        [{label:"Да, новая жизнь",primary:true,run:birth}]
+      )
+    });
+  }
+
+  options.push({
+    label:"🗑️ Сбросить весь прогресс",
+    run:()=>modal(
+      "Удалить сохранение?",
+      "Все жизни, достижения и рекорды будут удалены.",
+      [{
+        label:"Удалить всё",
+        run:()=>{
+          player=null;
+          meta={
+            lives:0,
+            bestAge:0,
+            achievements:[],
+            sound:true
+          };
+          save();
+          render();
+          toast("Прогресс сброшен.");
+        }
+      }]
+    )
+  });
+
+  modal("⚙️ Настройки",
+    `<p>1 из 8 миллиардов<br>Версия 0.1.0 Alpha</p>
+     <p>За каждый год доступно 3 действия.
+     Следи за здоровьем, счастьем и стрессом.
+     Получай образование, работай и принимай решения.</p>
+     <small>Все суммы указаны в условных игровых долларах.
+     Сохранения находятся в текущем браузере.</small>`,
+    options);
+}
+
+load();
+render();
+
+if(player?.dead) {
+  deathScreen();
+} else if(player?.pending) {
+  showEvent();
+}
+</script>
+
+</body>
+</html>
