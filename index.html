@@ -2701,7 +2701,2826 @@ function settings() {
      Сохранения находятся в текущем браузере.</small>`,
     options);
 }
+/* =========================================================
+   1 ИЗ 8 МИЛЛИАРДОВ
+   UPDATE 0.2.0 — БОЛЬШОЙ МИР
+   ========================================================= */
 
+const WORLD_VERSION = "0.2.0";
+
+/*
+  Формат:
+  Код страны
+  Приблизительный вес рождаемости
+  Индекс экономики
+  Валюта
+  Условный валютный коэффициент
+  Широта
+  Долгота
+  Город
+
+  Это округлённые игровые параметры.
+  Они не являются актуальной статистикой или биржевыми курсами.
+*/
+
+const worldData = `
+AF 1400 12 AFN 70 34.5 69.2 Кабул
+AL 25 40 ALL 95 41.3 19.8 Тирана
+DZ 950 35 DZD 135 36.7 3.1 Алжир
+AD 0.5 95 EUR 0.92 42.5 1.5 Андорра-ла-Велья
+AO 1300 18 AOA 910 -8.8 13.2 Луанда
+AG 1 65 XCD 2.7 17.1 -61.8 Сент-Джонс
+AR 500 48 ARS 1050 -34.6 -58.4 Буэнос-Айрес
+AM 36 38 AMD 390 40.2 44.5 Ереван
+AU 300 115 AUD 1.55 -35.3 149.1 Канберра
+AT 80 108 EUR 0.92 48.2 16.4 Вена
+AZ 120 40 AZN 1.7 40.4 49.9 Баку
+BS 5 75 BSD 1 25 -77.3 Нассау
+BH 19 85 BHD 0.376 26.2 50.6 Манама
+BD 3000 20 BDT 120 23.8 90.4 Дакка
+BB 3 65 BBD 2 13.1 -59.6 Бриджтаун
+BY 75 43 BYN 3.3 53.9 27.6 Минск
+BE 115 105 EUR 0.92 50.8 4.3 Брюссель
+BZ 8 35 BZD 2 17.3 -88.8 Бельмопан
+BJ 500 14 XOF 605 6.5 2.6 Порто-Ново
+BT 12 24 BTN 84 27.5 89.6 Тхимпху
+BO 260 25 BOB 6.9 -19 -65.3 Сукре
+BA 25 40 BAM 1.8 43.9 18.4 Сараево
+BW 58 38 BWP 13.6 -24.6 25.9 Габороне
+BR 2600 42 BRL 5.5 -15.8 -47.9 Бразилиа
+BN 6 90 BND 1.34 4.9 114.9 Бандар-Сери-Бегаван
+BG 58 55 BGN 1.8 42.7 23.3 София
+BF 800 12 XOF 605 12.4 -1.5 Уагадугу
+BI 480 9 BIF 2900 -3.4 29.9 Гитега
+CV 9 25 CVE 102 14.9 -23.5 Прая
+KH 350 19 KHR 4100 11.6 104.9 Пномпень
+CM 950 16 XAF 605 3.9 11.5 Яунде
+CA 370 105 CAD 1.38 45.4 -75.7 Оттава
+CF 180 8 XAF 605 4.4 18.6 Банги
+TD 750 10 XAF 605 12.1 15 Нджамена
+CL 190 60 CLP 950 -33.4 -70.7 Сантьяго
+CN 9500 57 CNY 7.2 39.9 116.4 Пекин
+CO 550 35 COP 4200 4.7 -74.1 Богота
+KM 32 15 KMF 454 -11.7 43.3 Морони
+CG 210 20 XAF 605 -4.3 15.3 Браззавиль
+CD 4500 10 CDF 2800 -4.3 15.3 Киншаса
+CR 55 58 CRC 510 9.9 -84.1 Сан-Хосе
+CI 1050 19 XOF 605 6.8 -5.3 Ямусукро
+HR 33 66 EUR 0.92 45.8 16 Загреб
+CU 95 28 CUP 24 23.1 -82.4 Гавана
+CY 10 83 EUR 0.92 35.2 33.4 Никосия
+CZ 95 80 CZK 23.5 50.1 14.4 Прага
+DK 60 120 DKK 6.9 55.7 12.6 Копенгаген
+DJ 27 23 DJF 178 11.6 43.1 Джибути
+DM 1 45 XCD 2.7 15.3 -61.4 Розо
+DO 190 40 DOP 60 18.5 -69.9 Санто-Доминго
+EC 250 34 USD 1 -0.2 -78.5 Кито
+EG 2100 26 EGP 50 30 31.2 Каир
+SV 85 30 USD 1 13.7 -89.2 Сан-Сальвадор
+GQ 55 30 XAF 605 3.8 8.8 Малабо
+ER 130 12 ERN 15 15.3 38.9 Асмэра
+EE 11 78 EUR 0.92 59.4 24.7 Таллин
+SZ 30 22 SZL 18 -26.3 31.1 Мбабане
+ET 4100 13 ETB 125 9 38.7 Аддис-Абеба
+FJ 19 32 FJD 2.25 -18.1 178.4 Сува
+FI 45 108 EUR 0.92 60.2 24.9 Хельсинки
+FR 680 100 EUR 0.92 48.9 2.3 Париж
+GA 75 35 XAF 605 0.4 9.5 Либревиль
+GM 90 14 GMD 70 13.5 -16.6 Банжул
+GE 42 37 GEL 2.75 41.7 44.8 Тбилиси
+DE 700 110 EUR 0.92 52.5 13.4 Берлин
+GH 880 19 GHS 15 5.6 -0.2 Аккра
+GR 75 70 EUR 0.92 38 23.7 Афины
+GD 2 45 XCD 2.7 12.1 -61.7 Сент-Джорджес
+GT 380 30 GTQ 7.8 14.6 -90.5 Гватемала
+GN 490 13 GNF 8600 9.6 -13.7 Конакри
+GW 73 12 XOF 605 11.9 -15.6 Бисау
+GY 15 43 GYD 210 6.8 -58.2 Джорджтаун
+HT 260 10 HTG 132 18.5 -72.3 Порт-о-Пренс
+HN 210 24 HNL 25 14.1 -87.2 Тегусигальпа
+HU 85 65 HUF 365 47.5 19 Будапешт
+IS 4 125 ISK 138 64.1 -21.9 Рейкьявик
+IN 23000 23 INR 84 28.6 77.2 Нью-Дели
+ID 4500 30 IDR 15800 -6.2 106.8 Джакарта
+IR 1100 30 IRR 42000 35.7 51.4 Тегеран
+IQ 1100 31 IQD 1310 33.3 44.4 Багдад
+IE 55 120 EUR 0.92 53.3 -6.3 Дублин
+IL 180 100 ILS 3.7 31.8 35.2 Иерусалим
+IT 380 90 EUR 0.92 41.9 12.5 Рим
+JM 35 33 JMD 157 18 -76.8 Кингстон
+JP 750 95 JPY 150 35.7 139.7 Токио
+JO 200 31 JOD 0.709 31.9 35.9 Амман
+KZ 400 47 KZT 500 51.2 71.4 Астана
+KE 1450 19 KES 130 -1.3 36.8 Найроби
+KI 3 18 AUD 1.55 1.3 172.9 Южная-Тарава
+KP 340 12 KPW 900 39 125.8 Пхеньян
+KR 240 90 KRW 1370 37.6 127 Сеул
+KW 50 100 KWD 0.307 29.4 48 Эль-Кувейт
+KG 145 20 KGS 87 42.9 74.6 Бишкек
+LA 170 19 LAK 21500 18 102.6 Вьентьян
+LV 14 70 EUR 0.92 56.9 24.1 Рига
+LB 85 26 LBP 89500 33.9 35.5 Бейрут
+LS 55 14 LSL 18 -29.3 27.5 Масеру
+LR 170 11 LRD 190 6.3 -10.8 Монровия
+LY 135 29 LYD 4.8 32.9 13.2 Триполи
+LI 0.4 135 CHF 0.89 47.1 9.5 Вадуц
+LT 22 75 EUR 0.92 54.7 25.3 Вильнюс
+LU 7 145 EUR 0.92 49.6 6.1 Люксембург
+MG 970 11 MGA 4600 -18.9 47.5 Антананариву
+MW 730 10 MWK 1740 -14 33.8 Лилонгве
+MY 450 55 MYR 4.5 3.1 101.7 Куала-Лумпур
+MV 7 47 MVR 15.4 4.2 73.5 Мале
+ML 900 12 XOF 605 12.6 -8 Бамако
+MT 4 83 EUR 0.92 35.9 14.5 Валлетта
+MH 1 25 USD 1 7.1 171.4 Маджуро
+MR 160 17 MRU 40 18.1 -16 Нуакшот
+MU 12 49 MUR 46 -20.2 57.5 Порт-Луи
+MX 1900 46 MXN 19 19.4 -99.1 Мехико
+FM 2 21 USD 1 6.9 158.2 Паликир
+MD 27 32 MDL 18 47 28.8 Кишинёв
+MC 0.25 160 EUR 0.92 43.7 7.4 Монако
+MN 65 29 MNT 3400 47.9 106.9 Улан-Батор
+ME 7 45 EUR 0.92 42.4 19.3 Подгорица
+MA 650 25 MAD 10 34 -6.8 Рабат
+MZ 1150 11 MZN 64 -25.9 32.6 Мапуту
+MM 850 17 MMK 2100 19.8 96.1 Нейпьидо
+NA 72 29 NAD 18 -22.6 17.1 Виндхук
+NR 0.35 35 AUD 1.55 -0.5 166.9 Ярен
+NP 550 17 NPR 134 27.7 85.3 Катманду
+NL 170 115 EUR 0.92 52.4 4.9 Амстердам
+NZ 58 100 NZD 1.7 -41.3 174.8 Веллингтон
+NI 125 21 NIO 37 12.1 -86.3 Манагуа
+NE 1100 10 XOF 605 13.5 2.1 Ниамей
+NG 7500 16 NGN 1550 9.1 7.4 Абуджа
+MK 17 39 MKD 57 42 21.4 Скопье
+NO 52 135 NOK 11 59.9 10.8 Осло
+OM 85 70 OMR 0.385 23.6 58.4 Маскат
+PK 6800 17 PKR 280 33.7 73 Исламабад
+PW 0.25 45 USD 1 7.5 134.6 Нгерулмуд
+PA 70 55 PAB 1 9 -79.5 Панама
+PG 290 18 PGK 4 -9.5 147.2 Порт-Морсби
+PY 125 28 PYG 7800 -25.3 -57.6 Асунсьон
+PE 480 35 PEN 3.75 -12 -77 Лима
+PH 1500 25 PHP 58 14.6 121 Манила
+PL 280 68 PLN 4 52.2 21 Варшава
+PT 85 75 EUR 0.92 38.7 -9.1 Лиссабон
+QA 30 130 QAR 3.64 25.3 51.5 Доха
+RO 160 60 RON 4.6 44.4 26.1 Бухарест
+RU 1250 53 RUB 95 55.8 37.6 Москва
+RW 390 14 RWF 1350 -1.9 30.1 Кигали
+KN 0.6 65 XCD 2.7 17.3 -62.7 Бастер
+LC 2 48 XCD 2.7 14 -61 Кастри
+VC 2 42 XCD 2.7 13.2 -61.2 Кингстаун
+WS 5 25 WST 2.8 -13.8 -171.8 Апиа
+SM 0.25 95 EUR 0.92 43.9 12.4 Сан-Марино
+ST 7 16 STN 23 0.3 6.7 Сан-Томе
+SA 600 82 SAR 3.75 24.7 46.7 Эр-Рияд
+SN 590 17 XOF 605 14.7 -17.4 Дакар
+RS 60 44 RSD 108 44.8 20.5 Белград
+SC 2 59 SCR 14 -4.6 55.5 Виктория
+SL 270 10 SLE 23 8.5 -13.3 Фритаун
+SG 35 135 SGD 1.34 1.3 103.8 Сингапур
+SK 50 70 EUR 0.92 48.1 17.1 Братислава
+SI 17 83 EUR 0.92 46.1 14.5 Любляна
+SB 24 17 SBD 8.4 -9.4 160 Хониара
+SO 700 10 SOS 570 2 45.3 Могадишо
+ZA 1100 38 ZAR 18 -25.7 28.2 Претория
+SS 480 8 SSP 130 4.9 31.6 Джуба
+ES 325 85 EUR 0.92 40.4 -3.7 Мадрид
+LK 260 24 LKR 300 6.9 79.9 Шри-Джаяварденепура-Котте
+SD 1500 13 SDG 600 15.5 32.5 Хартум
+SR 12 32 SRD 35 5.9 -55.2 Парамарибо
+SE 100 115 SEK 10.7 59.3 18.1 Стокгольм
+CH 82 145 CHF 0.89 46.9 7.4 Берн
+SY 500 12 SYP 13000 33.5 36.3 Дамаск
+TJ 240 16 TJS 10.9 38.6 68.8 Душанбе
+TZ 2250 15 TZS 2600 -6.2 35.7 Додома
+TH 520 39 THB 35 13.8 100.5 Бангкок
+TL 36 17 USD 1 -8.6 125.6 Дили
+TG 310 14 XOF 605 6.1 1.2 Ломе
+TO 2 25 TOP 2.35 -21.1 -175.2 Нукуалофа
+TT 17 55 TTD 6.8 10.7 -61.5 Порт-оф-Спейн
+TN 160 27 TND 3.1 36.8 10.2 Тунис
+TR 1000 47 TRY 36 39.9 32.9 Анкара
+TM 130 32 TMT 3.5 37.9 58.4 Ашхабад
+TV 0.3 21 AUD 1.55 -8.5 179.2 Фунафути
+UG 1750 13 UGX 3700 0.3 32.6 Кампала
+UA 200 34 UAH 41 50.5 30.5 Киев
+AE 100 110 AED 3.67 24.5 54.4 Абу-Даби
+GB 660 103 GBP 0.78 51.5 -0.1 Лондон
+US 3600 120 USD 1 38.9 -77 Вашингтон
+UY 32 61 UYU 43 -34.9 -56.2 Монтевидео
+UZ 950 22 UZS 12900 41.3 69.2 Ташкент
+VU 10 20 VUV 120 -17.7 168.3 Порт-Вила
+VE 450 20 VES 55 10.5 -66.9 Каракас
+VN 1450 29 VND 25000 21 105.8 Ханой
+YE 1150 9 YER 250 15.4 44.2 Сана
+ZM 710 15 ZMW 28 -15.4 28.3 Лусака
+ZW 480 15 USD 1 -17.8 31 Хараре
+VA 0.001 95 EUR 0.92 41.9 12.45 Ватикан
+PS 145 19 ILS 3.7 31.9 35.2 Рамалла
+TW 135 85 TWD 32 25 121.5 Тайбэй
+XK 22 32 EUR 0.92 42.7 21.2 Приштина
+`.trim();
+
+const regionNames = new Intl.DisplayNames(
+  ["ru"],{type:"region"}
+);
+
+function countryFlag(code) {
+  return [...code].map(letter=>
+    String.fromCodePoint(
+      127397+letter.charCodeAt(0)
+    )
+  ).join("");
+}
+
+const world = worldData.split("\n").map(line=>{
+  const [
+    code,births,economy,currency,
+    rate,lat,lon,...city
+  ]=line.trim().split(/\s+/);
+
+  return {
+    code,
+    name:code==="XK"
+      ?"Косово"
+      :regionNames.of(code)||code,
+    flag:countryFlag(code),
+    births:Number(births),
+    economy:Number(economy),
+    currency,
+    rate:Number(rate),
+    lat:Number(lat),
+    lon:Number(lon),
+    city:city.join(" ")
+  };
+});
+
+const worldBirthTotal = world.reduce(
+  (sum,c)=>sum+c.births,0
+);
+
+/* =========================================================
+   ДОПОЛНИТЕЛЬНЫЕ ГОРОДА
+   ========================================================= */
+
+const extraCities = {
+
+  RU:[
+    ["Санкт-Петербург",59.9,30.3],
+    ["Новосибирск",55,82.9],
+    ["Екатеринбург",56.8,60.6],
+    ["Казань",55.8,49.1],
+    ["Краснодар",45,39],
+    ["Сочи",43.6,39.7],
+    ["Владивосток",43.1,131.9],
+    ["Омск",55,73.4],
+    ["Самара",53.2,50.1],
+    ["Уфа",54.7,56],
+    ["Челябинск",55.2,61.4],
+    ["Ростов-на-Дону",47.2,39.7],
+    ["Красноярск",56,92.9],
+    ["Пермь",58,56.2],
+    ["Иркутск",52.3,104.3],
+    ["Калининград",54.7,20.5]
+  ],
+
+  US:[
+    ["Нью-Йорк",40.7,-74],
+    ["Лос-Анджелес",34,-118.2],
+    ["Чикаго",41.9,-87.6],
+    ["Майами",25.8,-80.2],
+    ["Хьюстон",29.8,-95.4],
+    ["Сиэтл",47.6,-122.3],
+    ["Бостон",42.4,-71.1],
+    ["Лас-Вегас",36.2,-115.1],
+    ["Сан-Франциско",37.8,-122.4],
+    ["Даллас",32.8,-96.8]
+  ],
+
+  IN:[
+    ["Мумбаи",19.1,72.9],
+    ["Дели",28.7,77.1],
+    ["Бангалор",13,77.6],
+    ["Калькутта",22.6,88.4],
+    ["Ченнаи",13.1,80.3],
+    ["Хайдарабад",17.4,78.5],
+    ["Пуна",18.5,73.9],
+    ["Джайпур",26.9,75.8]
+  ],
+
+  CN:[
+    ["Шанхай",31.2,121.5],
+    ["Гуанчжоу",23.1,113.3],
+    ["Шэньчжэнь",22.5,114.1],
+    ["Ухань",30.6,114.3],
+    ["Чэнду",30.7,104.1],
+    ["Ханчжоу",30.3,120.2],
+    ["Сиань",34.3,108.9]
+  ],
+
+  JP:[
+    ["Осака",34.7,135.5],
+    ["Киото",35,135.8],
+    ["Нагоя",35.2,136.9],
+    ["Иокогама",35.4,139.6],
+    ["Саппоро",43.1,141.4],
+    ["Хиросима",34.4,132.5]
+  ],
+
+  DE:[
+    ["Мюнхен",48.1,11.6],
+    ["Гамбург",53.6,10],
+    ["Кёльн",50.9,6.9],
+    ["Франкфурт",50.1,8.7],
+    ["Дрезден",51.1,13.7]
+  ],
+
+  GB:[
+    ["Манчестер",53.5,-2.2],
+    ["Ливерпуль",53.4,-3],
+    ["Эдинбург",55.9,-3.2],
+    ["Глазго",55.9,-4.3],
+    ["Бирмингем",52.5,-1.9]
+  ],
+
+  FR:[
+    ["Марсель",43.3,5.4],
+    ["Лион",45.8,4.8],
+    ["Ницца",43.7,7.3],
+    ["Бордо",44.8,-0.6]
+  ],
+
+  IT:[
+    ["Милан",45.5,9.2],
+    ["Венеция",45.4,12.3],
+    ["Неаполь",40.9,14.3],
+    ["Флоренция",43.8,11.3]
+  ],
+
+  BR:[
+    ["Сан-Паулу",-23.5,-46.6],
+    ["Рио-де-Жанейро",-22.9,-43.2],
+    ["Салвадор",-13,-38.5],
+    ["Форталеза",-3.7,-38.5]
+  ],
+
+  CA:[
+    ["Торонто",43.7,-79.4],
+    ["Ванкувер",49.3,-123.1],
+    ["Монреаль",45.5,-73.6]
+  ],
+
+  AU:[
+    ["Сидней",-33.9,151.2],
+    ["Мельбурн",-37.8,145],
+    ["Перт",-32,115.9],
+    ["Брисбен",-27.5,153]
+  ],
+
+  KZ:[
+    ["Алматы",43.2,76.9],
+    ["Шымкент",42.3,69.6],
+    ["Караганда",49.8,73.1],
+    ["Актобе",50.3,57.2]
+  ],
+
+  UA:[
+    ["Одесса",46.5,30.7],
+    ["Харьков",50,36.2],
+    ["Львов",49.8,24],
+    ["Днепр",48.5,35]
+  ],
+
+  BY:[
+    ["Гомель",52.4,31],
+    ["Брест",52.1,23.7],
+    ["Гродно",53.7,23.8],
+    ["Витебск",55.2,30.2]
+  ],
+
+  KR:[
+    ["Пусан",35.2,129.1],
+    ["Инчхон",37.5,126.7],
+    ["Тэгу",35.9,128.6]
+  ],
+
+  TR:[
+    ["Стамбул",41,29],
+    ["Анталья",36.9,30.7],
+    ["Измир",38.4,27.1]
+  ],
+
+  ES:[
+    ["Барселона",41.4,2.2],
+    ["Валенсия",39.5,-0.4],
+    ["Севилья",37.4,-6]
+  ],
+
+  PK:[
+    ["Карачи",24.9,67],
+    ["Лахор",31.5,74.4]
+  ],
+
+  NG:[
+    ["Лагос",6.5,3.4],
+    ["Кано",12,8.5]
+  ],
+
+  ID:[
+    ["Сурабая",-7.3,112.7],
+    ["Бандунг",-6.9,107.6]
+  ],
+
+  MX:[
+    ["Гвадалахара",20.7,-103.3],
+    ["Монтеррей",25.7,-100.3]
+  ],
+
+  AE:[
+    ["Дубай",25.2,55.3],
+    ["Шарджа",25.3,55.4]
+  ],
+
+  EG:[
+    ["Александрия",31.2,29.9],
+    ["Гиза",30,31.2]
+  ],
+
+  ZA:[
+    ["Кейптаун",-33.9,18.4],
+    ["Йоханнесбург",-26.2,28]
+  ],
+
+  VN:[
+    ["Хошимин",10.8,106.7],
+    ["Дананг",16.1,108.2]
+  ],
+
+  BD:[
+    ["Чаттограм",22.4,91.8],
+    ["Кхулна",22.8,89.5]
+  ],
+
+  PL:[
+    ["Краков",50.1,19.9],
+    ["Вроцлав",51.1,17],
+    ["Гданьск",54.4,18.6]
+  ],
+
+  CH:[
+    ["Цюрих",47.4,8.5],
+    ["Женева",46.2,6.1]
+  ]
+};
+
+/* =========================================================
+   ИМЕНА
+   ========================================================= */
+
+const nameRegions = [
+
+  {
+    codes:"RU BY",
+    male:["Александр","Максим","Дмитрий","Егор","Илья",
+      "Артём","Михаил","Никита","Даниил","Иван"],
+    female:["Анна","Дарья","Алиса","Мария","Ева",
+      "Полина","Виктория","Анастасия","София"],
+    last:["Иванов","Петров","Смирнов","Соколов",
+      "Макаров","Кузнецов","Морозов","Волков"],
+    suffix:true
+  },
+
+  {
+    codes:"UA",
+    male:["Андрей","Данило","Максим","Назар"],
+    female:["Мария","София","Олена","Анна"],
+    last:["Шевченко","Кравченко","Бондаренко","Мельник"]
+  },
+
+  {
+    codes:"KZ KG UZ TJ TM",
+    male:["Алихан","Арман","Тимур","Рустам","Данияр"],
+    female:["Амина","Алия","Айша","Аружан"],
+    last:["Ахметов","Омаров","Алиев","Каримов"],
+    suffix:true
+  },
+
+  {
+    codes:"US CA GB AU NZ IE",
+    male:["Джеймс","Оливер","Джек","Лиам","Майкл",
+      "Ноа","Итан","Бенджамин","Уильям"],
+    female:["Эмма","Оливия","Мия","Эмили","Ханна",
+      "София","Эйва","Шарлотта"],
+    last:["Смит","Джонсон","Браун","Миллер",
+      "Дэвис","Уилсон","Андерсон","Тейлор"]
+  },
+
+  {
+    codes:"CN TW",
+    male:["Вэй","Хао","Мин","Цзюнь","Тао"],
+    female:["Мэй","Лин","Юнь","Сю","Ли"],
+    last:["Ван","Ли","Чжан","Чэнь","Лю","Ян"]
+  },
+
+  {
+    codes:"JP",
+    male:["Харуто","Рэн","Юто","Сота","Такуми","Рику"],
+    female:["Сакура","Юи","Рин","Аои","Хина","Мио"],
+    last:["Танака","Сато","Сузуки","Ямамото","Ито"]
+  },
+
+  {
+    codes:"KR KP",
+    male:["Минхо","Хёну","Джун","Джихун"],
+    female:["Юна","Суа","Джиу","Сомин"],
+    last:["Ким","Пак","Ли","Чхве","Чон"]
+  },
+
+  {
+    codes:"IN NP BT LK",
+    male:["Арав","Рахул","Виван","Криш","Аджай","Арджун"],
+    female:["Прия","Дия","Иша","Аня","Кавья"],
+    last:["Шарма","Сингх","Патель","Гупта","Кумар"]
+  },
+
+  {
+    codes:"PK BD AF",
+    male:["Али","Хасан","Ахмед","Мухаммад","Умар"],
+    female:["Айша","Сана","Фатима","Зара"],
+    last:["Хан","Ахмад","Малик","Хусейн","Рахман"]
+  },
+
+  {
+    codes:"BR PT AO MZ CV",
+    male:["Лукас","Педру","Матеус","Рафаэл"],
+    female:["Ана","Мария","Жулия","Беатрис"],
+    last:["Силва","Сантос","Коста","Оливейра"]
+  },
+
+  {
+    codes:"ES MX AR CO CL PE VE EC CU PY UY DO CR GT HN NI PA BO SV",
+    male:["Диего","Матео","Хосе","Карлос","Мигель"],
+    female:["Лусия","София","Валерия","Кармен"],
+    last:["Гарсия","Лопес","Родригес","Гонсалес","Мартинес"]
+  },
+
+  {
+    codes:"DE AT CH",
+    male:["Лукас","Пауль","Леон","Феликс"],
+    female:["Ханна","Миа","Лена","Эмма"],
+    last:["Мюллер","Шмидт","Фишер","Вебер"]
+  },
+
+  {
+    codes:"FR BE MC LU",
+    male:["Луи","Габриэль","Жюль","Тео"],
+    female:["Леа","Камилла","Шарлотта","Адель"],
+    last:["Мартен","Бернар","Дюбуа","Лоран"]
+  },
+
+  {
+    codes:"IT SM VA",
+    male:["Марко","Лоренцо","Леонардо","Маттео"],
+    female:["София","Аврора","Джулия","Алиса"],
+    last:["Росси","Романо","Феррари","Конти"]
+  },
+
+  {
+    codes:"TR AZ",
+    male:["Эмир","Керем","Юсуф","Мехмет"],
+    female:["Элиф","Айлин","Зейнеп","Лейла"],
+    last:["Йылмаз","Демир","Кая","Шахин"]
+  },
+
+  {
+    codes:"EG SA IQ AE JO SY MA DZ TN LY KW QA BH OM YE PS SD",
+    male:["Мухаммад","Ахмед","Омар","Юсуф","Карим"],
+    female:["Амира","Айша","Лейла","Нур","Сара"],
+    last:["Хасан","Ибрагим","Халил","Мансур","Салем"]
+  },
+
+  {
+    codes:"NG GH KE UG TZ ZM ZW ZA ET RW CD CG CM AO",
+    male:["Даниэль","Кофи","Эммануэль","Самуэль"],
+    female:["Амина","Грейс","Сара","Эстер"],
+    last:["Окафор","Мванги","Менса","Камара"]
+  },
+
+  {
+    codes:"ID MY BN",
+    male:["Ризки","Буди","Арди","Фархан"],
+    female:["Деви","Сари","Путри","Айша"],
+    last:["Сапутра","Виджая","Пратама","Сантоcо"]
+  },
+
+  {
+    codes:"VN",
+    male:["Минь","Хай","Нам","Куанг"],
+    female:["Линь","Ха","Май","Ан"],
+    last:["Нгуен","Чан","Ле","Фам"]
+  },
+
+  {
+    codes:"NO SE DK IS FI",
+    male:["Эрик","Оскар","Ларс","Оливер"],
+    female:["Ингрид","Нора","Эмма","Астрид"],
+    last:["Хансен","Олсен","Андерсен","Ларсен"]
+  }
+
+];
+
+function generateWorldName(code,female) {
+
+  const group=nameRegions.find(
+    g=>g.codes.split(" ").includes(code)
+  );
+
+  if(group) {
+    let surname=pick(group.last);
+
+    if(female && group.suffix) surname+="а";
+
+    return pick(
+      female?group.female:group.male
+    )+" "+surname;
+  }
+
+  const fallbackMale=[
+    "Алекс","Даниэль","Адам","Макс",
+    "Элиас","Мартин","Самуэль","Давид"
+  ];
+
+  const fallbackFemale=[
+    "София","Анна","Сара","Мария",
+    "Лина","Миа","Эмма","Ева"
+  ];
+
+  return pick(female?fallbackFemale:fallbackMale);
+}
+
+/* =========================================================
+   ИСТОРИЧЕСКИЕ СОБЫТИЯ
+   ========================================================= */
+
+const historyWorld = {
+
+  1903:[
+    "✈️ Братья Райт совершили первый успешный управляемый полёт на самолёте.",
+    {intellect:1}
+  ],
+
+  1905:[
+    "🔬 Альберт Эйнштейн опубликовал работы, изменившие представление о физике.",
+    {intellect:1}
+  ],
+
+  1912:[
+    "🚢 Мир узнал о катастрофе «Титаника».",
+    {happiness:-2}
+  ],
+
+  1914:[
+    "🌍 Началась Первая мировая война. Мир вступает в период тяжёлых испытаний.",
+    {stress:10,happiness:-6}
+  ],
+
+  1917:[
+    "📜 В России произошли революционные события.",
+    {stress:3}
+  ],
+
+  1918:[
+    "🕊️ Первая мировая война завершилась. Мир начинает восстанавливаться.",
+    {happiness:5}
+  ],
+
+  1920:[
+    "📻 Радиовещание начинает становиться частью повседневной жизни.",
+    {intellect:2}
+  ],
+
+  1928:[
+    "🧪 Александр Флеминг открыл пенициллин.",
+    {happiness:2}
+  ],
+
+  1929:[
+    "📉 Началась Великая депрессия. Мировая экономика переживает кризис.",
+    {stress:10,happiness:-5}
+  ],
+
+  1939:[
+    "🌍 Началась Вторая мировая война.",
+    {stress:15,happiness:-10}
+  ],
+
+  1941:[
+    "📜 Военные действия охватывают всё больше стран.",
+    {stress:8}
+  ],
+
+  1945:[
+    "🕊️ Вторая мировая война закончилась.",
+    {happiness:15,stress:-15}
+  ],
+
+  1948:[
+    "🌍 Принята Всеобщая декларация прав человека.",
+    {happiness:3}
+  ],
+
+  1953:[
+    "🧬 Опубликована модель двойной спирали ДНК.",
+    {intellect:2}
+  ],
+
+  1957:[
+    "🛰️ Запущен первый искусственный спутник Земли.",
+    {intellect:3,happiness:3}
+  ],
+
+  1961:[
+    "🚀 Юрий Гагарин стал первым человеком в космосе.",
+    {happiness:7,intellect:3}
+  ],
+
+  1969:[
+    "🌕 Человек впервые ступил на поверхность Луны.",
+    {happiness:8,intellect:3}
+  ],
+
+  1971:[
+    "💻 Появился первый коммерческий микропроцессор.",
+    {intellect:2}
+  ],
+
+  1973:[
+    "⛽ Нефтяной кризис повлиял на мировую экономику.",
+    {stress:6}
+  ],
+
+  1976:[
+    "🍎 Основана компания Apple.",
+    {intellect:1}
+  ],
+
+  1981:[
+    "💻 Персональные компьютеры становятся доступнее.",
+    {intellect:3}
+  ],
+
+  1986:[
+    "☢️ Произошла авария на Чернобыльской АЭС.",
+    {stress:5,happiness:-3}
+  ],
+
+  1989:[
+    "🧱 Пала Берлинская стена.",
+    {happiness:4}
+  ],
+
+  1991:[
+    "🌍 Советский Союз прекратил существование.",
+    {stress:3}
+  ],
+
+  1995:[
+    "🌐 Интернет начинает стремительно распространяться.",
+    {intellect:4}
+  ],
+
+  1998:[
+    "🔍 Основана поисковая система Google.",
+    {intellect:2}
+  ],
+
+  2000:[
+    "🎆 Мир встречает новое тысячелетие!",
+    {happiness:10}
+  ],
+
+  2001:[
+    "🌍 События 11 сентября в США потрясли весь мир.",
+    {stress:7,happiness:-5}
+  ],
+
+  2004:[
+    "📱 Начинается эпоха современных социальных сетей.",
+    {charisma:2}
+  ],
+
+  2005:[
+    "🎥 Появился YouTube.",
+    {happiness:3}
+  ],
+
+  2007:[
+    "📱 Представлен первый iPhone.",
+    {intellect:2}
+  ],
+
+  2008:[
+    "📉 Начался мировой финансовый кризис.",
+    {stress:10,happiness:-4}
+  ],
+
+  2009:[
+    "💻 Появился Bitcoin.",
+    {intellect:1}
+  ],
+
+  2010:[
+    "📸 Начинает работу Instagram.",
+    {charisma:2}
+  ],
+
+  2012:[
+    "🚀 Марсоход Curiosity успешно приземлился на Марсе.",
+    {intellect:2}
+  ],
+
+  2016:[
+    "🤖 Искусственный интеллект побеждает чемпиона мира по игре го.",
+    {intellect:2}
+  ],
+
+  2019:[
+    "🌌 Учёные представили первое изображение чёрной дыры.",
+    {intellect:3}
+  ],
+
+  2020:[
+    "😷 Пандемия COVID-19 изменила привычную жизнь людей во многих странах.",
+    {stress:15,happiness:-10}
+  ],
+
+  2021:[
+    "💉 Во многих странах продолжается массовая вакцинация от COVID-19.",
+    {stress:-4}
+  ],
+
+  2022:[
+    "🤖 Генеративный искусственный интеллект становится доступен широкой аудитории.",
+    {intellect:3}
+  ],
+
+  2023:[
+    "🧠 Начинается стремительное распространение ИИ-помощников.",
+    {intellect:3}
+  ],
+
+  2024:[
+    "🏅 В Париже проходят летние Олимпийские игры.",
+    {happiness:4}
+  ]
+};
+
+const localHistory = {
+
+  RU:{
+    1961:"🚀 Первый полёт человека в космос стал историческим достижением страны.",
+    1980:"🏅 В Москве проходят летние Олимпийские игры.",
+    1991:"📜 В стране начинается новая историческая эпоха.",
+    1998:"📉 Финансовый кризис и дефолт повлияли на экономику страны.",
+    2014:"🏅 В Сочи проходят зимние Олимпийские игры.",
+    2018:"⚽ Страна принимает чемпионат мира по футболу."
+  },
+
+  US:{
+    1929:"📉 Обвал фондового рынка изменил жизнь миллионов американцев.",
+    1969:"🌕 Американские астронавты высадились на Луне.",
+    2008:"📉 Ипотечный кризис затронул множество семей."
+  },
+
+  JP:{
+    1964:"🚄 В Японии открылась первая линия высокоскоростных поездов.",
+    2011:"🌊 Сильное землетрясение и цунами затронули страну.",
+    2021:"🏅 В Токио проходят перенесённые Олимпийские игры."
+  },
+
+  DE:{
+    1989:"🧱 Открытие Берлинской стены изменило историю Германии.",
+    1990:"🇩🇪 Произошло объединение Германии."
+  },
+
+  CN:{
+    1978:"📈 В Китае начинается период экономических реформ.",
+    2008:"🏅 В Пекине проходят летние Олимпийские игры."
+  },
+
+  IN:{
+    1947:"🇮🇳 Индия обрела независимость.",
+    2023:"🌕 Индийская станция совершила успешную посадку в районе южного полюса Луны."
+  },
+
+  KZ:{
+    1991:"🇰🇿 Казахстан провозгласил независимость.",
+    1997:"🏙️ Столица страны перенесена в Акмолу."
+  },
+
+  UA:{
+    1991:"🇺🇦 Украина провозгласила независимость."
+  },
+
+  BR:{
+    2014:"⚽ Бразилия принимает чемпионат мира по футболу.",
+    2016:"🏅 В Рио-де-Жанейро проходят Олимпийские игры."
+  }
+};
+
+function processWorldHistory() {
+
+  const p=player;
+  if(!p || p.dead) return;
+
+  const year=p.year;
+
+  if(p.flags["history_"+year]) return;
+
+  const event=historyWorld[year];
+
+  if(event) {
+    log(event[0],"special");
+    change(event[1]);
+  }
+
+  const local=localHistory[p.worldCode]?.[year];
+
+  if(local) {
+    log(local,"special");
+  }
+
+  if([1929,2008].includes(year) && p.age>=18) {
+
+    const loss=Math.min(
+      p.money,
+      Math.round(p.money*random(3,10)/100)
+    );
+
+    if(loss>0) {
+      p.money-=loss;
+
+      log(
+        "📉 Из-за мирового кризиса потеряно "+
+        localCash(loss)+".",
+        "bad"
+      );
+    }
+  }
+
+  p.flags["history_"+year]=true;
+}
+
+/* =========================================================
+   ИНТЕРФЕЙС ОБНОВЛЕНИЯ
+   ========================================================= */
+
+const worldStyle=document.createElement("style");
+
+worldStyle.textContent=`
+
+.world-time {
+  margin-top:14px;
+  width:100%;
+}
+
+.world-progress {
+  height:8px;
+  border-radius:30px;
+  overflow:hidden;
+  background:#ffffff0d;
+  margin:12px 0;
+}
+
+#timeFill {
+  height:100%;
+  width:0%;
+  background:linear-gradient(90deg,#8b5cf6,#38bdf8);
+  border-radius:30px;
+  box-shadow:0 0 15px #8b5cf680;
+}
+
+.world-controls {
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+}
+
+.world-controls button {
+  padding:9px 12px;
+  font-size:13px;
+  font-weight:700;
+}
+
+.world-controls .selected {
+  background:#7c3aed;
+  border-color:#a78bfa;
+  color:white;
+  box-shadow:0 0 15px #7c3aed40;
+}
+
+.year-panel {
+  flex-wrap:wrap;
+}
+
+.world-year-label {
+  color:#94a3b8;
+  font-size:12px;
+}
+
+#passportButton {
+  width:100%;
+  margin-top:14px;
+  font-weight:700;
+  background:#8b5cf617;
+}
+
+.world-map-box {
+  position:relative;
+  border:1px solid #344765;
+  border-radius:18px;
+  overflow:hidden;
+  background:#071426;
+  margin:15px 0;
+}
+
+.world-map-box svg {
+  display:block;
+  width:100%;
+  height:auto;
+}
+
+.map-marker {
+  animation:mapPulse 1.3s infinite;
+  transform-box:fill-box;
+  transform-origin:center;
+}
+
+@keyframes mapPulse {
+  0% { transform:scale(.7);opacity:1; }
+  100% { transform:scale(3.5);opacity:0; }
+}
+
+.world-passport {
+  background:linear-gradient(145deg,#112c4a,#0d192c);
+  border:1px solid #bca56a70;
+  border-radius:18px;
+  padding:20px;
+  color:#f1f5f9;
+}
+
+.passport-header {
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  color:#e8ca8c;
+  font-size:13px;
+  font-weight:800;
+  letter-spacing:2px;
+  border-bottom:1px solid #d6bc7540;
+  padding-bottom:12px;
+}
+
+.passport-person {
+  display:flex;
+  align-items:center;
+  gap:15px;
+  margin:20px 0;
+}
+
+.passport-photo {
+  width:90px;
+  min-width:90px;
+  height:108px;
+  overflow:hidden;
+  border-radius:9px;
+  background:#344b69;
+}
+
+.passport-photo svg {
+  width:100%;
+  height:100%;
+}
+
+.passport-line {
+  border-bottom:1px solid #ffffff0d;
+  padding:9px 0;
+}
+
+.passport-line small {
+  display:block;
+  color:#9cacc7;
+  font-size:11px;
+  margin-bottom:4px;
+}
+
+.passport-number {
+  font-family:monospace;
+  color:#dfc386;
+  letter-spacing:2px;
+  margin-top:18px;
+  overflow-wrap:anywhere;
+}
+
+#birthLocation {
+  font-size:21px;
+  font-weight:800;
+  color:#c4b5fd;
+  min-height:34px;
+}
+
+.world-info {
+  padding:15px;
+  background:#ffffff05;
+  border:1px solid #ffffff0d;
+  border-radius:14px;
+  margin:12px 0;
+}
+
+.world-live {
+  display:flex;
+  align-items:center;
+  gap:7px;
+  font-size:12px;
+  color:#4ade80;
+}
+
+.world-live::before {
+  content:"";
+  display:block;
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:currentColor;
+  box-shadow:0 0 10px currentColor;
+}
+
+.world-paused {
+  color:#fbbf24;
+}
+
+.big-world-number {
+  font-size:28px;
+  font-weight:900;
+  color:#a78bfa;
+}
+
+@media(max-width:500px) {
+  .world-controls button {
+    padding:10px 12px;
+    font-size:12px;
+  }
+
+  .world-passport {
+    padding:14px;
+  }
+
+  .passport-photo {
+    width:75px;
+    min-width:75px;
+    height:95px;
+  }
+}
+`;
+
+document.head.appendChild(worldStyle);
+
+document.title=
+  "1 из 8 миллиардов — Большой мир";
+
+document.querySelector(".year-panel")
+  .insertAdjacentHTML("beforeend",`
+    <div class="world-time">
+
+      <div style="display:flex;justify-content:space-between;gap:12px">
+        <div id="liveStatus" class="world-live">
+          Время идёт
+        </div>
+
+        <span id="timeRemaining" class="world-year-label">
+          8.0 сек.
+        </span>
+      </div>
+
+      <div class="world-progress">
+        <div id="timeFill"></div>
+      </div>
+
+      <div class="world-controls">
+        <button id="pauseTime" onclick="toggleTime()">
+          ⏸ Пауза
+        </button>
+
+        <button data-speed="0.5" onclick="setSpeed(0.5)">
+          ×0.5
+        </button>
+
+        <button data-speed="1" onclick="setSpeed(1)">
+          ×1
+        </button>
+
+        <button data-speed="2" onclick="setSpeed(2)">
+          ×2
+        </button>
+
+        <button data-speed="5" onclick="setSpeed(5)">
+          ×5
+        </button>
+
+        <button data-speed="10" onclick="setSpeed(10)">
+          ×10
+        </button>
+      </div>
+
+    </div>
+  `);
+
+$("rarity").insertAdjacentHTML(
+  "afterend",
+  `
+  <div id="cityLabel"
+    style="font-size:13px;color:#94a3b8;margin-top:10px">
+  </div>
+
+  <button id="passportButton" onclick="showPassport()">
+    🪪 Открыть паспорт
+  </button>
+  `
+);
+
+document.querySelector(".action-grid")
+  .insertAdjacentHTML("beforeend",`
+    <button onclick="showCountryInfo()">
+      <b>🌍</b>Страна
+    </button>
+
+    <button onclick="showWorldHistory()">
+      <b>📜</b>История мира
+    </button>
+
+    <button onclick="showPassport()">
+      <b>🪪</b>Паспорт
+    </button>
+  `);
+
+document.querySelector("footer").innerHTML=`
+  1 ИЗ 8 МИЛЛИАРДОВ · v0.2.0
+  <br>
+  🌍 БОЛЬШОЙ МИР
+  <br>
+  <span id="saveStatus">
+    Автоматическое сохранение
+  </span>
+`;
+
+document.querySelector(".hero-subtitle").innerHTML=`
+  Одна планета. Миллиарды судеб.
+  <br>
+  Проживи совершенно новую жизнь.
+  <br><br>
+  <span style="color:#a78bfa;font-size:14px">
+    🌍 ${world.length} стран и территорий · v0.2.0
+  </span>
+`;
+
+/* =========================================================
+   АВТОМАТИЧЕСКОЕ ВРЕМЯ
+   ========================================================= */
+
+let worldSpeed=1;
+let timePaused=false;
+let yearProgress=0;
+let lastClock=performance.now();
+let birthAnimation=false;
+
+try {
+  const rememberedSpeed=Number(
+    localStorage.getItem("lifeWorldSpeed")
+  );
+
+  if([0.5,1,2,5,10].includes(rememberedSpeed)) {
+    worldSpeed=rememberedSpeed;
+  }
+} catch {}
+
+function canTimeRun() {
+
+  return Boolean(
+    player &&
+    !player.dead &&
+    !player.pending &&
+    !timePaused &&
+    !birthAnimation &&
+    !document.hidden &&
+    $("overlay").classList.contains("hidden") &&
+    !$("game").classList.contains("hidden")
+  );
+}
+
+function setSpeed(speed) {
+
+  if(![0.5,1,2,5,10].includes(speed)) return;
+
+  worldSpeed=speed;
+
+  try {
+    localStorage.setItem(
+      "lifeWorldSpeed",
+      String(speed)
+    );
+  } catch {}
+
+  updateTimeInterface();
+
+  sound(600);
+}
+
+function toggleTime() {
+
+  if(!player || player.dead) return;
+
+  timePaused=!timePaused;
+
+  lastClock=performance.now();
+
+  updateTimeInterface();
+
+  sound(timePaused?320:650);
+}
+
+function updateTimeInterface() {
+
+  const running=canTimeRun();
+
+  $("pauseTime").textContent=timePaused
+    ?"▶ Продолжить"
+    :"⏸ Пауза";
+
+  $("pauseTime").disabled=Boolean(player?.dead);
+
+  $("liveStatus").textContent=
+    player?.dead
+      ?"Жизнь завершена"
+      :running
+      ?"Время идёт"
+      :timePaused
+      ?"Пауза"
+      :"Время остановлено";
+
+  $("liveStatus").classList.toggle(
+    "world-paused",!running
+  );
+
+  $("timeFill").style.width=
+    Math.min(100,yearProgress*100)+"%";
+
+  const remaining=
+    Math.max(0,(1-yearProgress)*8/worldSpeed);
+
+  $("timeRemaining").textContent=
+    `${remaining.toFixed(1)} сек.`;
+
+  document.querySelectorAll("[data-speed]")
+    .forEach(button=>{
+      button.classList.toggle(
+        "selected",
+        Number(button.dataset.speed)===worldSpeed
+      );
+    });
+}
+
+function worldClock(now) {
+
+  const delta=Math.min(
+    250,
+    Math.max(0,now-lastClock)
+  );
+
+  lastClock=now;
+
+  if(canTimeRun()) {
+
+    yearProgress+=delta*worldSpeed/8000;
+
+    if(yearProgress>=1) {
+      yearProgress=0;
+      nextYear();
+    }
+  }
+
+  updateTimeInterface();
+
+  requestAnimationFrame(worldClock);
+}
+
+document.addEventListener("visibilitychange",()=>{
+  lastClock=performance.now();
+});
+
+document.addEventListener("keydown",event=>{
+
+  if(event.code!=="Space") return;
+
+  if(event.repeat) return;
+
+  if(!player || player.dead) return;
+
+  if(!$("overlay").classList.contains("hidden")) return;
+
+  if(["BUTTON","INPUT","TEXTAREA","SELECT"]
+    .includes(event.target.tagName)) return;
+
+  event.preventDefault();
+
+  toggleTime();
+});
+
+requestAnimationFrame(worldClock);
+
+/* =========================================================
+   МИРОВАЯ ЭКОНОМИКА
+   ========================================================= */
+
+function getPlayerCountry() {
+
+  if(!player) return null;
+
+  return world.find(
+    c=>c.code===player.worldCode
+  ) || null;
+}
+
+function localCash(amount) {
+
+  const country=getPlayerCountry();
+
+  if(!country) return cash(amount);
+
+  const value=amount*country.rate;
+
+  try {
+    return new Intl.NumberFormat("ru-RU",{
+      style:"currency",
+      currency:country.currency,
+      maximumFractionDigits:0,
+      minimumFractionDigits:0
+    }).format(value);
+  } catch {
+    return fmt(value)+" "+country.currency;
+  }
+}
+
+function economyLevel(value) {
+
+  if(value>=120) return "Очень высокий доход";
+  if(value>=85) return "Высокий доход";
+  if(value>=55) return "Выше среднего";
+  if(value>=32) return "Средний доход";
+  if(value>=18) return "Ниже среднего";
+
+  return "Низкий доход";
+}
+
+const originalJobSalaries=jobs.map(j=>j.salary);
+
+function updateWorldEconomy() {
+
+  const country=getPlayerCountry();
+
+  if(!country) return;
+
+  const factor=0.55+country.economy/180;
+
+  jobs.forEach((job,index)=>{
+
+    job.salary=Math.round(
+      originalJobSalaries[index]*factor/100
+    )*100;
+  });
+}
+
+/*
+  Внутренний баланс хранится в базовых игровых единицах.
+  На экране цены и суммы переводятся в местную валюту.
+*/
+
+function convertCurrencyText(element) {
+
+  if(!element || !getPlayerCountry()) return;
+
+  const walker=document.createTreeWalker(
+    element,
+    NodeFilter.SHOW_TEXT
+  );
+
+  const nodes=[];
+
+  while(walker.nextNode()) {
+    nodes.push(walker.currentNode);
+  }
+
+  for(const node of nodes) {
+
+    if(!node.nodeValue.includes("$")) continue;
+
+    node.nodeValue=node.nodeValue.replace(
+      /\$(\d+(?:[ \u00a0\u202f]\d{3})*)/g,
+      (match,n)=>{
+        const amount=Number(n.replace(/\s/g,""));
+
+        return Number.isFinite(amount)
+          ? localCash(amount)
+          : match;
+      }
+    );
+  }
+}
+
+const worldOriginalModal=modal;
+
+modal=function(
+  title,text,choices=[],canClose=true
+) {
+
+  worldOriginalModal(
+    title,text,choices,canClose
+  );
+
+  convertCurrencyText($("modalText"));
+  convertCurrencyText($("choices"));
+
+  updateTimeInterface();
+};
+
+/* =========================================================
+   КАРТА МИРА
+   ========================================================= */
+
+function mapPosition(lat,lon) {
+
+  return {
+    x:(lon+180)/360*720,
+    y:(90-lat)/180*360
+  };
+}
+
+/*
+  Схематичная SVG-карта работает без подключения к сети.
+*/
+
+const landShapes=[
+
+  [
+    [-168,68],[-155,72],[-140,70],[-130,72],
+    [-115,70],[-100,74],[-80,73],[-63,65],
+    [-60,55],[-65,48],[-78,43],[-81,31],
+    [-82,25],[-90,29],[-97,26],[-100,18],
+    [-88,16],[-84,10],[-78,8],[-82,7],
+    [-91,14],[-105,19],[-115,28],[-121,38],
+    [-126,50],[-135,57],[-145,59],[-155,55],
+    [-166,61]
+  ],
+
+  [
+    [-80,9],[-72,12],[-61,10],[-50,4],
+    [-40,-3],[-35,-8],[-39,-18],[-45,-24],
+    [-53,-30],[-61,-40],[-66,-53],[-73,-55],
+    [-75,-43],[-72,-30],[-76,-16],[-81,-5]
+  ],
+
+  [
+    [-52,60],[-42,59],[-25,68],[-18,78],
+    [-30,83],[-50,82],[-63,76],[-60,67]
+  ],
+
+  [
+    [-10,36],[-16,28],[-17,15],[-10,7],
+    [0,5],[9,4],[13,-8],[12,-17],
+    [18,-30],[26,-35],[33,-32],[36,-20],
+    [40,-10],[44,1],[51,11],[43,13],
+    [37,22],[31,31],[20,33],[11,37],
+    [1,36]
+  ],
+
+  [
+    [-10,36],[-9,44],[-4,48],[6,51],
+    [9,56],[5,60],[10,65],[20,71],
+    [31,70],[40,66],[48,69],[65,68],
+    [79,73],[100,77],[110,72],[130,72],
+    [145,70],[163,66],[177,66],[179,60],
+    [163,55],[157,50],[149,45],[143,47],
+    [137,43],[130,40],[121,39],[124,31],
+    [120,24],[112,20],[108,15],[105,8],
+    [100,6],[99,15],[94,19],[88,23],
+    [85,18],[80,9],[76,8],[72,19],
+    [66,24],[58,25],[53,27],[56,20],
+    [47,13],[41,15],[36,26],[34,32],
+    [29,37],[22,39],[16,42],[18,37],
+    [14,38],[11,44],[6,43],[-1,37]
+  ],
+
+  [
+    [113,-22],[117,-15],[128,-12],[136,-13],
+    [142,-10],[148,-19],[153,-28],[148,-37],
+    [140,-39],[131,-32],[122,-34],[114,-29]
+  ],
+
+  [
+    [48,-13],[51,-17],[48,-26],[44,-24],
+    [44,-18]
+  ],
+
+  [
+    [129,31],[136,34],[141,41],[145,44],
+    [143,39],[138,34],[133,31]
+  ],
+
+  [
+    [-8,50],[-5,58],[0,59],[2,53],[-3,50]
+  ],
+
+  [
+    [95,6],[103,1],[107,-6],[115,-8],
+    [124,-9],[130,-6],[123,-3],[112,-3],
+    [104,3]
+  ],
+
+  [
+    [108,7],[117,7],[119,0],[115,-4],
+    [109,-1]
+  ],
+
+  [
+    [141,-3],[151,-6],[150,-10],[141,-9]
+  ],
+
+  [
+    [166,-45],[173,-41],[176,-36],[178,-38],
+    [174,-44],[169,-47]
+  ]
+];
+
+function createWorldMap(lat,lon) {
+
+  const pos=mapPosition(lat,lon);
+
+  const shapes=landShapes.map(shape=>{
+
+    const points=shape.map(([longitude,latitude])=>{
+
+      const p=mapPosition(latitude,longitude);
+
+      return `${p.x},${p.y}`;
+
+    }).join(" ");
+
+    return `<polygon points="${points}"
+      fill="#203e61"
+      stroke="#3a638a"
+      stroke-width="1.4"
+      stroke-linejoin="round"/>`;
+
+  }).join("");
+
+  let grid="";
+
+  for(let x=0;x<=720;x+=60) {
+    grid+=`<path d="M${x} 0 V360"
+      stroke="#33547d" opacity=".22"/>`;
+  }
+
+  for(let y=0;y<=360;y+=60) {
+    grid+=`<path d="M0 ${y} H720"
+      stroke="#33547d" opacity=".22"/>`;
+  }
+
+  return `
+    <div class="world-map-box">
+      <svg viewBox="0 0 720 360"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-label="Схематичная карта мира">
+
+        <rect width="720" height="360" fill="#09182c"/>
+
+        ${grid}
+        ${shapes}
+
+        <path d="M0 ${pos.y} H720"
+          stroke="#a78bfa" opacity=".25"
+          stroke-dasharray="5 6"/>
+
+        <path d="M${pos.x} 0 V360"
+          stroke="#a78bfa" opacity=".25"
+          stroke-dasharray="5 6"/>
+
+        <circle class="map-marker"
+          cx="${pos.x}" cy="${pos.y}"
+          r="9" fill="#a78bfa" opacity=".5"/>
+
+        <circle cx="${pos.x}" cy="${pos.y}"
+          r="8" fill="#8b5cf6"
+          stroke="#ffffff" stroke-width="3"/>
+
+      </svg>
+    </div>
+  `;
+}
+
+/* =========================================================
+   ПАСПОРТ
+   ========================================================= */
+
+function makeBirthDate(year) {
+
+  const month=random(1,12);
+
+  const maxDay=new Date(
+    year,month,0
+  ).getDate();
+
+  const day=random(1,maxDay);
+
+  return [
+    String(day).padStart(2,"0"),
+    String(month).padStart(2,"0"),
+    year
+  ].join(".");
+}
+
+function generatePassport(code) {
+
+  return code+"-"+random(10000000,99999999);
+}
+
+function ensureWorldPlayer() {
+
+  const p=player;
+
+  if(!p || p.worldCode) return;
+
+  const oldCodes={
+    "Индия":"IN",
+    "Китай":"CN",
+    "США":"US",
+    "Бразилия":"BR",
+    "Россия":"RU",
+    "Япония":"JP",
+    "Германия":"DE",
+    "Франция":"FR",
+    "Великобритания":"GB",
+    "Канада":"CA",
+    "Южная Корея":"KR",
+    "Италия":"IT",
+    "Мексика":"MX",
+    "Нигерия":"NG",
+    "Индонезия":"ID",
+    "Пакистан":"PK",
+    "Казахстан":"KZ",
+    "Украина":"UA",
+    "Австралия":"AU",
+    "Норвегия":"NO"
+  };
+
+  const code=oldCodes[p.countryName]||"US";
+  const c=world.find(w=>w.code===code);
+
+  if(!c) return;
+
+  p.worldCode=code;
+  p.birthCity=c.city;
+  p.birthLat=c.lat;
+  p.birthLon=c.lon;
+  p.birthDate=makeBirthDate(p.birthYear);
+  p.passportNumber=generatePassport(code);
+  p.birthCityAssigned=true;
+  p.worldVersion=WORLD_VERSION;
+}
+
+function showPassport() {
+
+  if(!player) return;
+
+  ensureWorldPlayer();
+
+  const p=player;
+  const country=getPlayerCountry();
+
+  if(!country) return;
+
+  const line=(label,value)=>`
+    <div class="passport-line">
+      <small>${escapeHtml(label)}</small>
+      <b>${escapeHtml(value)}</b>
+    </div>
+  `;
+
+  modal(
+    "🪪 Паспорт персонажа",
+    `
+    <div class="world-passport">
+
+      <div class="passport-header">
+        <span>${country.flag} ${escapeHtml(country.name)}</span>
+        <span>PASSPORT</span>
+      </div>
+
+      <div class="passport-person">
+        <div class="passport-photo">
+          ${avatar()}
+        </div>
+
+        <div>
+          <small>ИМЯ</small>
+          <h3>${escapeHtml(p.name)}</h3>
+
+          <small>ВОЗРАСТ</small>
+          <div>${ageText(p.age)}</div>
+        </div>
+      </div>
+
+      ${line("ДАТА РОЖДЕНИЯ",p.birthDate)}
+      ${line("ГОРОД РОЖДЕНИЯ",p.birthCity)}
+      ${line("СТРАНА",country.name)}
+      ${line("ПОЛ",p.female?"Женский":"Мужской")}
+      ${line("ВАЛЮТА",country.currency)}
+      ${line("ВРОЖДЁННЫЙ ТАЛАНТ",p.talent)}
+      ${line("СЕМЬЯ ПРИ РОЖДЕНИИ",p.family)}
+      ${line("ИГРОВАЯ РЕДКОСТЬ","1 из "+fmt(p.rarity))}
+
+      <div class="passport-number">
+        ${escapeHtml(p.passportNumber)}
+      </div>
+
+      <small>Вымышленный игровой документ</small>
+
+    </div>
+
+    ${createWorldMap(p.birthLat,p.birthLon)}
+
+    <small>
+      ${p.birthCityAssigned
+        ?"Город и дата добавлены при обновлении старого сохранения."
+        :"Место рождения персонажа."}
+    </small>
+    `
+  );
+}
+
+function showCountryInfo() {
+
+  const c=getPlayerCountry();
+
+  if(!c) return;
+
+  const percent=c.births/worldBirthTotal*100;
+
+  modal(
+    "🌍 Страна рождения",
+    `
+    <div style="text-align:center">
+      <div style="font-size:60px">${c.flag}</div>
+
+      <h2>${escapeHtml(c.name)}</h2>
+
+      <div class="big-world-number">
+        ${percent.toFixed(percent<0.1?5:2)}%
+      </div>
+
+      <small>Игровая вероятность рождения</small>
+    </div>
+
+    ${createWorldMap(player.birthLat,player.birthLon)}
+
+    <div class="world-info">
+      🏙️ Город: <b>${escapeHtml(player.birthCity)}</b>
+      <br><br>
+      💱 Валюта: <b>${c.currency}</b>
+      <br><br>
+      📊 Экономика: <b>${economyLevel(c.economy)}</b>
+      <br><br>
+      💼 Пример зарплаты инженера:
+      <b>${localCash(jobs.find(j=>j.name==="Инженер").salary)}</b>
+      <br><br>
+      💰 Твой баланс:
+      <b>${localCash(player.money)}</b>
+    </div>
+
+    <small>
+      Экономические показатели, валютные коэффициенты
+      и рождаемость являются приближёнными игровыми
+      параметрами и не меняются по историческим эпохам.
+    </small>
+    `
+  );
+}
+
+function showWorldHistory() {
+
+  if(!player) return;
+
+  const entries=Object.entries(historyWorld)
+    .filter(([year])=>
+      Number(year)>=player.birthYear &&
+      Number(year)<=player.year
+    )
+    .reverse();
+
+  modal(
+    "📜 История мира",
+    entries.length
+      ?entries.map(([year,value])=>`
+        <div class="world-info">
+          <b style="color:#a78bfa">${year} год</b>
+          <p style="margin-top:8px">
+            ${escapeHtml(value[0])}
+          </p>
+        </div>
+      `).join("")
+      :"<p>За время твоей жизни пока не произошло крупных событий из игровой хроники.</p>"
+  );
+}
+
+/* =========================================================
+   РОЖДЕНИЕ ПЕРСОНАЖА
+   ========================================================= */
+
+birth=function() {
+
+  closeModal();
+
+  timePaused=false;
+  yearProgress=0;
+  birthAnimation=true;
+
+  const country=weighted(world,c=>c.births);
+
+  const cities=[
+    [country.city,country.lat,country.lon],
+    ...(extraCities[country.code]||[])
+  ];
+
+  const [city,lat,lon]=pick(cities);
+
+  const family=weighted(
+    families,f=>f.weight
+  );
+
+  const talent=weighted(
+    talents,t=>t.weight
+  );
+
+  const female=chance(.5);
+
+  const name=generateWorldName(
+    country.code,female
+  );
+
+  const birthYear=random(1900,2026);
+
+  const probability=
+    (country.births/worldBirthTotal)*
+    (family.weight/100)*
+    (talent.weight/100)*
+    (1/cities.length)*
+    .5;
+
+  const rarity=Math.min(
+    8000000000,
+    Math.max(1,Math.round(1/probability))
+  );
+
+  const economyFactor=
+    0.6+country.economy/200;
+
+  player={
+
+    worldVersion:WORLD_VERSION,
+    worldCode:country.code,
+
+    name,
+    female,
+
+    country:country.flag+" "+country.name,
+    countryName:country.name,
+
+    birthCity:city,
+    birthLat:lat,
+    birthLon:lon,
+
+    birthDate:makeBirthDate(birthYear),
+
+    passportNumber:generatePassport(
+      country.code
+    ),
+
+    family:family.name,
+
+    gift:Math.round(
+      family.gift*economyFactor
+    ),
+
+    talent:talent.name,
+
+    age:0,
+    year:birthYear,
+    birthYear,
+
+    money:Math.round(
+      family.money*economyFactor
+    ),
+
+    rarity,
+
+    health:random(68,100),
+    happiness:random(55,95),
+    intellect:random(25,85),
+    strength:random(20,65),
+    charisma:random(25,85),
+    luck:random(5,100),
+    stress:0,
+
+    skin:pick([
+      "#f4c7a5","#e9ac7e","#c98557",
+      "#965634","#6f402b"
+    ]),
+
+    hair:pick([
+      "#241b18","#4b3024","#8e5b36",
+      "#d5aa68","#28252c"
+    ]),
+
+    shirt:pick([
+      "#8b5cf6","#3b82f6","#14b8a6",
+      "#e879a4","#f97316"
+    ]),
+
+    job:null,
+    salary:0,
+    jobLevel:0,
+
+    degree:false,
+    studying:0,
+
+    partner:false,
+    married:false,
+    children:0,
+    friends:0,
+    relationship:0,
+
+    house:null,
+    houseValue:0,
+    car:null,
+    carValue:0,
+
+    company:false,
+    companyLevel:0,
+
+    visited:[],
+
+    earned:0,
+    promotions:0,
+    happinessTotal:0,
+
+    actions:3,
+    history:[],
+    pending:null,
+    flags:{},
+
+    dead:false,
+    deathReason:""
+  };
+
+  const effects={
+
+    "Спорт":{
+      strength:28
+    },
+
+    "Музыка":{
+      charisma:15
+    },
+
+    "Общительность":{
+      charisma:25
+    },
+
+    "Творчество":{
+      happiness:10,
+      charisma:10
+    },
+
+    "Математика":{
+      intellect:20
+    },
+
+    "Предпринимательство":{
+      charisma:12,
+      luck:10
+    },
+
+    "Фотографическая память":{
+      intellect:30
+    },
+
+    "Универсальный гений":{
+      intellect:60,
+      charisma:25,
+      strength:20,
+      luck:20
+    }
+  };
+
+  change(effects[player.talent]||{});
+
+  meta.lives++;
+
+  log(
+    `👶 Родился новый человек — ${player.name}.`,
+    "special"
+  );
+
+  log(
+    `📅 Дата рождения: ${player.birthDate}.`
+  );
+
+  log(
+    `🌍 Место рождения: ${city}, ${country.name}.`
+  );
+
+  log(
+    `👨‍👩‍👧 Семья: ${player.family}.`
+  );
+
+  log(
+    `💱 Национальная валюта: ${country.currency}.`
+  );
+
+  if(player.talent!=="Без явного таланта") {
+
+    log(
+      `✨ Талант: ${player.talent}.`,
+      "good"
+    );
+  }
+
+  updateWorldEconomy();
+
+  checkAchievements();
+
+  render();
+
+  save();
+
+  showBirthAnimation();
+};
+
+function showBirthAnimation() {
+
+  const p=player;
+
+  const destination=getPlayerCountry();
+
+  if(!p || !destination) {
+    birthAnimation=false;
+    return;
+  }
+
+  modal(
+    "🌍 Определяем твою судьбу",
+    `
+    <div style="text-align:center">
+
+      <p>Среди миллиардов людей...</p>
+
+      <div id="birthMap">
+        ${createWorldMap(0,0)}
+      </div>
+
+      <div id="birthLocation">
+        Поиск места рождения...
+      </div>
+
+      <div class="world-progress">
+        <div id="birthProgress"
+          style="
+            height:100%;
+            width:0%;
+            background:linear-gradient(
+              90deg,#7c3aed,#38bdf8
+            );
+            transition:width .12s;
+          ">
+        </div>
+      </div>
+
+      <small>
+        Каждая жизнь начинается с неизвестности.
+      </small>
+
+    </div>
+    `,
+    [],
+    false
+  );
+
+  let frame=0;
+  const total=24;
+
+  const timer=setInterval(()=>{
+
+    if(player!==p) {
+      clearInterval(timer);
+      birthAnimation=false;
+      return;
+    }
+
+    frame++;
+
+    const chosen=frame===total
+      ?destination
+      :pick(world);
+
+    const map=$("birthMap");
+    const place=$("birthLocation");
+    const progress=$("birthProgress");
+
+    if(!map || !place || !progress) {
+      clearInterval(timer);
+      birthAnimation=false;
+      return;
+    }
+
+    map.innerHTML=createWorldMap(
+      frame===total?p.birthLat:chosen.lat,
+      frame===total?p.birthLon:chosen.lon
+    );
+
+    place.textContent=
+      chosen.flag+" "+chosen.name;
+
+    progress.style.width=
+      frame/total*100+"%";
+
+    if(frame%3===0) sound(320+frame*14);
+
+    if(frame>=total) {
+
+      clearInterval(timer);
+
+      sound(900);
+
+      setTimeout(()=>{
+
+        if(player!==p) {
+          birthAnimation=false;
+          return;
+        }
+
+        showBirthResult();
+
+      },700);
+    }
+
+  },115);
+}
+
+function showBirthResult() {
+
+  const p=player;
+  const c=getPlayerCountry();
+
+  if(!p || !c) {
+    birthAnimation=false;
+    return;
+  }
+
+  const percentage=
+    c.births/worldBirthTotal*100;
+
+  modal(
+    "✨ Новая жизнь",
+    `
+    <div style="text-align:center">
+
+      <div class="avatar">
+        ${avatar()}
+      </div>
+
+      <h2>${escapeHtml(p.name)}</h2>
+
+      <p>
+        ${c.flag}
+        ${escapeHtml(p.birthCity)},
+        ${escapeHtml(c.name)}
+      </p>
+
+      ${createWorldMap(p.birthLat,p.birthLon)}
+
+      <div class="tag">
+        ✦ 1 из ${fmt(p.rarity)}
+      </div>
+
+      <div class="world-info" style="text-align:left">
+
+        📅 ${p.birthDate}
+        <br><br>
+
+        👶 ${p.female?"Девочка":"Мальчик"}
+        <br><br>
+
+        👨‍👩‍👧 ${escapeHtml(p.family)}
+        <br><br>
+
+        ✨ ${escapeHtml(p.talent)}
+        <br><br>
+
+        💰 ${localCash(p.money)}
+        <br><br>
+
+        🌍 Вероятность страны:
+        ${percentage.toFixed(percentage<.1?5:2)}%
+
+      </div>
+
+      <small>
+        Время будет идти автоматически.
+        Ты можешь поставить игру на паузу.
+      </small>
+
+    </div>
+    `,
+    [{
+      label:"▶ Начать жизнь",
+      primary:true,
+      run:()=>{
+
+        birthAnimation=false;
+
+        yearProgress=0;
+
+        lastClock=performance.now();
+
+        sound(760);
+
+        save();
+      }
+    }],
+    false
+  );
+}
+
+/* =========================================================
+   ОБНОВЛЕНИЕ ИНТЕРФЕЙСА
+   ========================================================= */
+
+const worldOriginalRender=render;
+
+render=function() {
+
+  if(player) {
+    ensureWorldPlayer();
+    updateWorldEconomy();
+  }
+
+  worldOriginalRender();
+
+  if(!player) {
+    yearProgress=0;
+    return;
+  }
+
+  const p=player;
+
+  $("cityLabel").textContent=
+    "📍 "+(p.birthCity||"");
+
+  $("money").textContent=localCash(p.money);
+
+  if(p.job && !p.dead) {
+
+    $("income").textContent=
+      "Зарплата: "+
+      localCash(p.salary)+
+      " / год";
+  }
+
+  $("nextYear").textContent=p.dead
+    ?"📜 Итоги жизни"
+    :"⏭ Пропустить год";
+
+  convertCurrencyText($("history"));
+
+  updateTimeInterface();
+};
+
+/* =========================================================
+   ИСТОРИЯ И СМЕНА ГОДА
+   ========================================================= */
+
+const originalNextYear=nextYear;
+
+nextYear=function() {
+
+  if(!player) return;
+
+  if(player.dead) {
+    deathScreen();
+    return;
+  }
+
+  if(player.pending) {
+    showEvent();
+    return;
+  }
+
+  const previousYear=player.year;
+
+  yearProgress=0;
+
+  originalNextYear();
+
+  if(
+    player &&
+    !player.dead &&
+    player.year!==previousYear
+  ) {
+
+    processWorldHistory();
+
+    checkAchievements();
+
+    render();
+
+    save();
+  }
+
+  lastClock=performance.now();
+};
+
+/* =========================================================
+   ПУТЕШЕСТВИЯ ПО ВСЕМУ МИРУ
+   ========================================================= */
+
+travel=function() {
+
+  if(!requireAge(18)) return;
+
+  const p=player;
+
+  const destinations=world
+    .filter(c=>c.code!==p.worldCode)
+    .sort((a,b)=>a.name.localeCompare(b.name,"ru"));
+
+  const choices=destinations.map(c=>{
+
+    const cost=Math.round(
+      500+c.economy*12
+    );
+
+    return {
+
+      label:
+        c.flag+" "+c.name+
+        (p.visited.includes(c.name)?" ✓":""),
+
+      desc:
+        "Стоимость поездки: "+
+        localCash(cost),
+
+      disabled:p.money<cost,
+
+      run:()=>act(
+        "✈️ Путешествие: "+c.flag+" "+c.name+".",
+        cost,
+        {
+          happiness:16,
+          stress:-15,
+          intellect:2
+        },
+        ()=>{
+
+          if(!p.visited.includes(c.name)) {
+            p.visited.push(c.name);
+          }
+        }
+      )
+    };
+  });
+
+  modal(
+    "✈️ Путешествия",
+    `
+      <p>
+        Посещено стран:
+        <b>${p.visited.length}</b>
+        из ${destinations.length}
+      </p>
+
+      <input
+        id="travelSearch"
+        placeholder="Поиск страны..."
+        style="
+          width:100%;
+          padding:13px;
+          background:#0b1120;
+          color:white;
+          border:1px solid #334155;
+          border-radius:12px;
+          font:inherit;
+        "
+      >
+    `,
+    choices
+  );
+
+  const search=$("travelSearch");
+
+  search.addEventListener("input",()=>{
+
+    const query=search.value.toLowerCase().trim();
+
+    const buttons=[
+      ...$("choices").querySelectorAll("button")
+    ];
+
+    destinations.forEach((c,i)=>{
+
+      buttons[i].style.display=
+        c.name.toLowerCase().includes(query)
+          ?""
+          :"none";
+    });
+  });
+};
+
+/* =========================================================
+   ДОПОЛНИТЕЛЬНЫЕ ДОСТИЖЕНИЯ
+   ========================================================= */
+
+achievements.push(
+
+  [
+    "world50","🌐",
+    "Гражданин мира",
+    "Посети 50 других стран."
+  ],
+
+  [
+    "world100","🧭",
+    "Великий путешественник",
+    "Посети 100 других стран."
+  ],
+
+  [
+    "millionBirth","💫",
+    "Один на миллион",
+    "Получи игровую редкость рождения от 1 из миллиона."
+  ],
+
+  [
+    "billionBirth","🌌",
+    "Один на миллиард",
+    "Получи игровую редкость от 1 из миллиарда."
+  ],
+
+  [
+    "eightBillion","👑",
+    "1 из 8 миллиардов",
+    "Получи максимальный игровой рейтинг редкости."
+  ],
+
+  [
+    "century","📜",
+    "Свидетель истории",
+    "Родись до 1950 года и доживи до 2000 года."
+  ],
+
+  [
+    "futureLife","🚀",
+    "Человек будущего",
+    "Доживи до 2100 года."
+  ],
+
+  [
+    "smallCountry","🏝️",
+    "Маленькая точка на карте",
+    "Родись в стране с игровым шансом ниже 0,01%."
+  ],
+
+  [
+    "hundredLives","🔮",
+    "Сто судеб",
+    "Начни 100 жизней."
+  ]
+);
+
+const originalWorldAchievements=checkAchievements;
+
+checkAchievements=function() {
+
+  originalWorldAchievements();
+
+  if(!player) return;
+
+  const p=player;
+  const c=getPlayerCountry();
+
+  if(p.visited.length>=50) unlock("world50");
+
+  if(p.visited.length>=100) unlock("world100");
+
+  if(p.rarity>=1000000) unlock("millionBirth");
+
+  if(p.rarity>=1000000000) unlock("billionBirth");
+
+  if(p.rarity>=8000000000) unlock("eightBillion");
+
+  if(p.birthYear<1950 && p.year>=2000) {
+    unlock("century");
+  }
+
+  if(p.year>=2100) unlock("futureLife");
+
+  if(c && c.births/worldBirthTotal<.0001) {
+    unlock("smallCountry");
+  }
+
+  if(meta.lives>=100) unlock("hundredLives");
+};
+
+/* =========================================================
+   НОВЫЕ НАСТРОЙКИ
+   ========================================================= */
+
+settings=function() {
+
+  const choices=[
+
+    {
+      label:meta.sound
+        ?"🔊 Звук: включён"
+        :"🔇 Звук: выключен",
+
+      run:()=>{
+
+        meta.sound=!meta.sound;
+
+        save();
+
+        sound();
+
+        settings();
+      }
+    },
+
+    {
+      label:"💾 Сохранить игру",
+
+      run:()=>{
+
+        save();
+
+        toast($("saveStatus").textContent);
+      }
+    }
+  ];
+
+  if(player && !player.dead) {
+
+    choices.push({
+
+      label:timePaused
+        ?"▶ Продолжить время"
+        :"⏸ Остановить время",
+
+      run:toggleTime
+    });
+  }
+
+  if(player) {
+
+    choices.push({
+
+      label:"🔄 Родиться заново",
+
+      run:()=>modal(
+
+        "Новая жизнь",
+
+        "Текущая жизнь будет потеряна. Достижения и рекорды сохранятся.",
+
+        [{
+          label:"✨ Начать новую жизнь",
+          primary:true,
+          run:birth
+        }]
+      )
+    });
+  }
+
+  choices.push({
+
+    label:"🗑️ Удалить весь прогресс",
+
+    run:()=>modal(
+
+      "Сброс прогресса",
+
+      "Все достижения, рекорды и текущее сохранение будут удалены.",
+
+      [{
+
+        label:"Удалить всё",
+
+        run:()=>{
+
+          player=null;
+
+          meta={
+            lives:0,
+            bestAge:0,
+            achievements:[],
+            sound:true
+          };
+
+          yearProgress=0;
+
+          timePaused=false;
+
+          birthAnimation=false;
+
+          render();
+
+          save();
+
+          toast("Прогресс удалён.");
+        }
+      }]
+    )
+  });
+
+  modal(
+
+    "⚙️ Настройки",
+
+    `
+      <h3>1 из 8 миллиардов</h3>
+
+      <p style="color:#a78bfa">
+        v0.2.0 — Большой мир
+      </p>
+
+      <p>
+        🌍 ${world.length} стран и территорий
+        <br>
+
+        🏆 ${achievements.length} достижений
+        <br>
+
+        📜 ${Object.keys(historyWorld).length}
+        исторических событий
+      </p>
+
+      <div class="world-info">
+
+        ⏳ Время идёт автоматически.
+        <br><br>
+
+        ⏸️ Для остановки времени используй
+        кнопку паузы или пробел.
+        <br><br>
+
+        ⚡ Каждый год доступно три действия.
+        <br><br>
+
+        📖 Во время принятия решений
+        время останавливается.
+
+      </div>
+
+      <small>
+        Все игровые страны, города, валюты
+        и экономические параметры используются
+        в упрощённой симуляции.
+      </small>
+    `,
+
+    choices
+  );
+};
+
+console.log(
+  "🌍 Большой мир v0.2.0 загружен!",
+  world.length,
+  "стран и территорий."
+);
+
+/* =========================================================
+   КОНЕЦ ОБНОВЛЕНИЯ v0.2.0
+   ========================================================= */
+  
 load();
 render();
 
