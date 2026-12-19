@@ -1857,19 +1857,26 @@ function nextYear() {
   if(p.age<18) {
     p.money+=p.gift;
 
-    if(p.age>=6) {
-      change({intellect:random(0,3),strength:random(0,2)});
-    }
+   if(p.age>=6) {
+
+  change({
+    intellect:
+      p.schoolPath === "Без школьного образования"
+        ? random(0,1)
+        : random(0,3),
+
+    strength:random(0,2)
+  });
+}
   }
 
   if(p.age===1) log("👶 Твои первые шаги!","good");
   if(p.age===3) log("🧸 Ты начал активно познавать окружающий мир.");
-  if(p.age===6) log("🎒 Первый день в школе!","special");
   if(p.age===10) log("🎂 Твой первый юбилей!","special");
   if(p.age===16) log("💼 Теперь тебе доступна первая работа.","special");
 
   if(p.age===18) {
-    log("🎓 Школа окончена. Начинается взрослая жизнь!","special");
+    log("🎉 Совершеннолетие! Начинается взрослая жизнь!","special");
     log("Теперь доступны университет, бизнес и покупка имущества.");
     p.money+=1000;
   }
@@ -1941,7 +1948,12 @@ function nextYear() {
   if(p.age>=18) {
     const expenses =
       (p.house?4500:8000)+
-      p.children*1800+
+      (p.kids
+  ? p.kids.filter(
+      child => child.alive && child.age < 18
+    ).length
+  : p.children
+)*1800+
       (p.car?1200:0);
 
     const paid=Math.min(expenses,p.money);
@@ -5530,6 +5542,9 @@ if(player?.dead) {
   showEvent();
 }
 </script>
+
+<script src="currency.js"></script>
+<script src="destiny.js"></script>
 
 </body>
 </html>
