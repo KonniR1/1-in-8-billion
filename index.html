@@ -1855,7 +1855,7 @@ function nextYear() {
   });
 
   if(p.age<18) {
-    p.money+=p.gift;
+    /* Карманные деньги обрабатывает новая система */
 
    if(p.age>=6) {
 
@@ -1878,7 +1878,7 @@ function nextYear() {
   if(p.age===18) {
     log("🎉 Совершеннолетие! Начинается взрослая жизнь!","special");
     log("Теперь доступны университет, бизнес и покупка имущества.");
-    p.money+=1000;
+    /* Бесплатное начисление удалено */
   }
 
   if(p.age===30) log("🎉 Тебе 30 лет. Время больших свершений!");
@@ -1899,7 +1899,9 @@ function nextYear() {
   }
 
   if(p.job) {
-    p.money+=p.salary;
+    p.money += p.salary;
+
+             p.finances.salary += p.salary;
     p.earned+=p.salary;
 
     change({stress:random(2,7)});
@@ -1912,10 +1914,27 @@ function nextYear() {
   }
 
   if(p.age>=65) {
-    p.money+=12000;
-    p.earned+=12000;
-    log("👴 Получена пенсия: $12 000.","good");
-  }
+
+                const pension=pension040();
+
+                if(pension>0) {
+
+                    p.money+=pension;
+
+                    p.earned+=pension;
+
+                    p.finances.pension+=pension;
+
+                    log(
+
+                        "Получена пенсия: "+
+
+                        localCash(pension)+".",
+
+                        "good"
+                    );
+                }
+            }
 
   if(p.company) {
     const success = chance(
@@ -1926,12 +1945,14 @@ function nextYear() {
     if(success) {
       const profit=random(4000,18000)*p.companyLevel;
       p.money+=profit;
+             p.finances.business+=profit;
       p.earned+=profit;
 
       log(`📈 Бизнес принёс ${cash(profit)} прибыли.`,"good");
     } else {
       const loss=Math.min(p.money,random(2000,9000)*p.companyLevel);
       p.money-=loss;
+             p.finances.business-=loss;
 
       log(`📉 Убыток бизнеса: ${cash(loss)}.`,"bad");
 
@@ -1946,28 +1967,12 @@ function nextYear() {
   }
 
   if(p.age>=18) {
-    const expenses =
-      (p.house?4500:8000)+
-      (p.kids
-  ? p.kids.filter(
-      child => child.alive && child.age < 18
-    ).length
-  : p.children
-)*1800+
-      (p.car?1200:0);
 
-    const paid=Math.min(expenses,p.money);
-    p.money-=paid;
+                payExpenses040();
 
-    if(paid<expenses) {
-      change({happiness:-7,stress:10});
-      log("💸 Денег не хватает на все расходы.","bad");
-    } else {
-      log(`💳 Годовые расходы: ${cash(expenses)}.`);
-    }
-  }
+            }
 
-  if(p.partner) {
+            if(p.partner) {
     p.relationship=clamp(p.relationship-random(0,6));
 
     if(p.relationship<=10) {
@@ -1996,11 +2001,7 @@ function nextYear() {
     log(`🤒 Ты заболел. Здоровье −${damage}.`,"bad");
   }
 
-  if(chance(.015+p.luck/10000) && p.age>=18) {
-    const reward=random(200,5000);
-    p.money+=reward;
-    log(`🍀 Удачный день! Получено ${cash(reward)}.`,"good");
-  }
+  /* Случайные бесплатные начисления убраны */
 
   if(chance(.12)) {
     const smallEvents=[
@@ -4739,9 +4740,7 @@ birth=function() {
     year:birthYear,
     birthYear,
 
-    money:Math.round(
-      family.money*economyFactor
-    ),
+    money:0,
 
     rarity,
 
@@ -5533,19 +5532,11962 @@ console.log(
    КОНЕЦ ОБНОВЛЕНИЯ v0.2.0
    ========================================================= */
   
-load();
-render();
-
-if(player?.dead) {
-  deathScreen();
-} else if(player?.pending) {
-  showEvent();
-}
+/* Запуск перенесён в конец сборки */
 </script>
 
-<script src="currency.js"></script>
-<script src="destiny.js"></script>
-<script src="balance.js"></script>
 
+
+
+
+
+<script>
+/* ==========================================
+   1 ИЗ 8 МИЛЛИАРДОВ
+   v0.2.1 — Конвертация валют
+   ========================================== */
+
+let showRubles = true;
+
+try {
+  showRubles =
+    localStorage.getItem("worldShowRubles") !== "false";
+} catch {}
+
+function currencyRateRUB() {
+
+  const rubleCountry = world.find(
+    country => country.currency === "RUB"
+  );
+
+  return rubleCountry?.rate || 95;
+}
+
+function formatWorldCurrency(amount, currency) {
+
+  const value = Number(amount);
+
+  if (!Number.isFinite(value)) {
+    return "0";
+  }
+
+  try {
+
+    return new Intl.NumberFormat("ru-RU", {
+      style: "currency",
+      currency,
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0
+    }).format(value);
+
+  } catch {
+
+    return Math.round(value)
+      .toLocaleString("ru-RU") + " " + currency;
+  }
+}
+
+function convertToRubles(amount) {
+
+  return Math.round(
+    Number(amount) * currencyRateRUB()
+  );
+}
+
+function publicRubleText(amount) {
+
+  return formatWorldCurrency(
+    convertToRubles(amount),
+    "RUB"
+  );
+}
+
+localCash = function(amount) {
+
+  const country = getPlayerCountry();
+
+  if (!country) {
+    return cash(amount);
+  }
+
+  const localValue =
+    Number(amount) * country.rate;
+
+  const localText = formatWorldCurrency(
+    localValue,
+    country.currency
+  );
+
+  if (
+    country.currency === "RUB" ||
+    !showRubles
+  ) {
+    return localText;
+  }
+
+  return localText +
+    " (≈ " +
+    publicRubleText(amount) +
+    ")";
+};
+
+/*
+  Обрабатываем суммы в старых меню.
+  Не конвертируем второй раз уже обработанный текст.
+*/
+
+convertCurrencyText = function(element) {
+
+  if (!element || !player) return;
+
+  const country = getPlayerCountry();
+
+  if (!country) return;
+
+  const walker = document.createTreeWalker(
+    element,
+    NodeFilter.SHOW_TEXT
+  );
+
+  const nodes = [];
+
+  while (walker.nextNode()) {
+    nodes.push(walker.currentNode);
+  }
+
+  for (const node of nodes) {
+
+    const text = node.nodeValue;
+
+    if (!text.includes("$")) continue;
+
+    node.nodeValue = text.replace(
+      /\$(\d+(?:[ \u00a0\u202f]\d{3})*)/g,
+      (original, number) => {
+
+        const amount = Number(
+          number.replace(/\s/g, "")
+        );
+
+        return Number.isFinite(amount)
+          ? localCash(amount)
+          : original;
+      }
+    );
+  }
+};
+
+const currencyStyle =
+  document.createElement("style");
+
+currencyStyle.textContent = `
+
+  .ruble-equivalent {
+    color: #97a6c1;
+    font-size: 15px;
+    margin-top: 5px;
+    margin-bottom: 12px;
+    font-weight: 550;
+  }
+
+  .monthly-income {
+    border-top: 1px solid #ffffff12;
+    margin-top: 13px;
+    padding-top: 13px;
+    font-size: 13px;
+    color: #b6c2d8;
+    line-height: 1.7;
+  }
+
+  .currency-card {
+    border: 1px solid #334155;
+    background: #0e1626;
+    border-radius: 16px;
+    padding: 18px;
+    margin: 14px 0;
+  }
+
+  .currency-result {
+    font-size: 25px;
+    font-weight: 800;
+    color: #4ade80;
+    margin-top: 15px;
+    overflow-wrap: anywhere;
+  }
+
+  .currency-input {
+    background: #090f1d;
+    border: 1px solid #38435c;
+    color: white;
+    padding: 13px;
+    width: 100%;
+    margin: 10px 0;
+    border-radius: 12px;
+    font: inherit;
+    outline: none;
+  }
+
+  .currency-input:focus {
+    border-color: #a78bfa;
+  }
+
+  .currency-toggle {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    margin-bottom: 15px;
+  }
+
+  .currency-toggle input {
+    accent-color: #8b5cf6;
+    width: 20px;
+    height: 20px;
+  }
+
+  .currency-note {
+    font-size: 12px;
+    color: #8391ac;
+    line-height: 1.6;
+  }
+
+  #currencyButton {
+    width: 100%;
+    margin-top: 10px;
+    background: #4ade800e;
+    color: #86efac;
+    border-color: #4ade8030;
+    font-size: 13px;
+  }
+
+`;
+
+document.head.appendChild(currencyStyle);
+
+if (!$("rubleBalance")) {
+
+  $("money").insertAdjacentHTML(
+    "afterend",
+    `
+      <div
+        id="rubleBalance"
+        class="ruble-equivalent">
+      </div>
+    `
+  );
+}
+
+if (!$("monthlySalary")) {
+
+  $("income").insertAdjacentHTML(
+    "afterend",
+    `
+      <div
+        id="monthlySalary"
+        class="monthly-income">
+      </div>
+
+      <button
+        id="currencyButton"
+        onclick="openCurrencyConverter()">
+        💱 Конвертер валют
+      </button>
+    `
+  );
+}
+
+function worldCurrencyUpdate() {
+
+  if (!player) return;
+
+  const country = getPlayerCountry();
+
+  if (!country) return;
+
+  const localBalance =
+    player.money * country.rate;
+
+  $("money").textContent =
+    formatWorldCurrency(
+      localBalance,
+      country.currency
+    );
+
+  const showExtra =
+    showRubles &&
+    country.currency !== "RUB";
+
+  $("rubleBalance").style.display =
+    showExtra ? "block" : "none";
+
+  $("rubleBalance").textContent =
+    showExtra
+      ? "≈ " + publicRubleText(player.money)
+      : "";
+
+  if (player.job && !player.dead) {
+
+    $("income").textContent =
+      "В год: " + localCash(player.salary);
+
+    $("monthlySalary").style.display = "block";
+
+    $("monthlySalary").textContent =
+      "В месяц: " +
+      localCash(player.salary / 12);
+
+  } else {
+
+    $("monthlySalary").style.display = "none";
+    $("monthlySalary").textContent = "";
+  }
+}
+
+const currencyPreviousRender = render;
+
+render = function() {
+
+  currencyPreviousRender();
+
+  worldCurrencyUpdate();
+};
+
+function getUniqueCurrencies() {
+
+  const map = new Map();
+
+  for (const country of world) {
+
+    if (!map.has(country.currency)) {
+
+      map.set(country.currency, {
+        code: country.currency,
+        rate: country.rate,
+        country: country.name
+      });
+    }
+  }
+
+  return [...map.values()].sort(
+    (a, b) => a.code.localeCompare(b.code)
+  );
+}
+
+function openCurrencyConverter() {
+
+  if (!player) return;
+
+  const current = getPlayerCountry();
+
+  if (!current) return;
+
+  const options = getUniqueCurrencies()
+    .map(currency => `
+
+      <option
+        value="${currency.code}"
+        ${currency.code === current.currency
+          ? "selected"
+          : ""}>
+
+        ${currency.code} —
+        ${escapeHtml(currency.country)}
+
+      </option>
+
+    `).join("");
+
+  modal(
+    "💱 Конвертер валют",
+
+    `
+      <label class="currency-toggle">
+
+        <span>
+          Показывать эквивалент в рублях
+        </span>
+
+        <input
+          type="checkbox"
+          id="currencyShowRubles"
+          ${showRubles ? "checked" : ""}
+        >
+
+      </label>
+
+      <div class="currency-card">
+
+        <small>Текущий баланс</small>
+
+        <h3 style="margin-top:8px">
+
+          ${formatWorldCurrency(
+            player.money * current.rate,
+            current.currency
+          )}
+
+        </h3>
+
+        <div class="currency-result">
+
+          ≈ ${publicRubleText(player.money)}
+
+        </div>
+
+      </div>
+
+      <div class="currency-card">
+
+        <h3>Калькулятор валют</h3>
+
+        <small>Выбери валюту</small>
+
+        <select
+          id="convertCurrency"
+          class="currency-input">
+
+          ${options}
+
+        </select>
+
+        <small>Сумма</small>
+
+        <input
+          id="convertAmount"
+          class="currency-input"
+          type="number"
+          min="0"
+          step="any"
+          value="1000"
+        >
+
+        <small>В российских рублях</small>
+
+        <div
+          id="convertResult"
+          class="currency-result">
+        </div>
+
+      </div>
+
+      <p class="currency-note">
+
+        Используются фиксированные игровые
+        коэффициенты валют.
+
+        Они не являются актуальными
+        банковскими курсами.
+
+      </p>
+
+    `
+  );
+
+  function calculateConversion() {
+
+    const currency =
+      $("convertCurrency").value;
+
+    const amount = Math.max(
+      0,
+      Number($("convertAmount").value) || 0
+    );
+
+    const selected = world.find(
+      c => c.currency === currency
+    );
+
+    if (!selected || !selected.rate) {
+      return;
+    }
+
+    const baseAmount =
+      amount / selected.rate;
+
+    $("convertResult").textContent =
+      "≈ " + publicRubleText(baseAmount);
+  }
+
+  $("convertCurrency").addEventListener(
+    "change",
+    calculateConversion
+  );
+
+  $("convertAmount").addEventListener(
+    "input",
+    calculateConversion
+  );
+
+  $("currencyShowRubles").addEventListener(
+    "change",
+    event => {
+
+      showRubles = event.target.checked;
+
+      try {
+
+        localStorage.setItem(
+          "worldShowRubles",
+          String(showRubles)
+        );
+
+      } catch {}
+
+      render();
+
+      openCurrencyConverter();
+    }
+  );
+
+  calculateConversion();
+}
+
+render();
+
+console.log(
+  "💱 Конвертация валют v0.2.1 загружена"
+);
+
+</script>
+
+<script>
+/* ==========================================
+   1 ИЗ 8 МИЛЛИАРДОВ
+   v0.3.0 — СУДЬБА
+   ========================================== */
+
+statInfo.charisma = [
+  "🗣️ Харизма",
+  "#60a5fa"
+];
+
+statInfo.attractiveness = [
+  "✨ Привлекательность",
+  "#f472b6"
+];
+
+const diseaseDatabase = [
+
+  {
+    name: "Простуда",
+    age: 0,
+    damage: 3,
+    price: 40,
+    recovery: 0.85,
+    chronic: false
+  },
+
+  {
+    name: "Грипп",
+    age: 1,
+    damage: 6,
+    price: 100,
+    recovery: 0.75,
+    chronic: false
+  },
+
+  {
+    name: "Бронхит",
+    age: 3,
+    damage: 7,
+    price: 180,
+    recovery: 0.55,
+    chronic: false
+  },
+
+  {
+    name: "Пневмония",
+    age: 1,
+    damage: 13,
+    price: 500,
+    recovery: 0.35,
+    chronic: false
+  },
+
+  {
+    name: "Астма",
+    age: 5,
+    damage: 4,
+    price: 200,
+    recovery: 0,
+    chronic: true
+  },
+
+  {
+    name: "Аллергия",
+    age: 3,
+    damage: 2,
+    price: 80,
+    recovery: 0,
+    chronic: true
+  },
+
+  {
+    name: "Сахарный диабет",
+    age: 18,
+    damage: 7,
+    price: 500,
+    recovery: 0,
+    chronic: true
+  },
+
+  {
+    name: "Гипертония",
+    age: 35,
+    damage: 6,
+    price: 350,
+    recovery: 0,
+    chronic: true
+  },
+
+  {
+    name: "Депрессия",
+    age: 14,
+    damage: 3,
+    price: 250,
+    recovery: 0.25,
+    chronic: false
+  },
+
+  {
+    name: "Болезнь сердца",
+    age: 40,
+    damage: 10,
+    price: 1200,
+    recovery: 0,
+    chronic: true
+  },
+
+  {
+    name: "Онкологическое заболевание",
+    age: 25,
+    damage: 15,
+    price: 2500,
+    recovery: 0.08,
+    chronic: false
+  }
+];
+
+const addictionDatabase = [
+
+  {
+    name: "Никотиновая зависимость",
+    icon: "🚬",
+    cost: 550,
+    health: 4
+  },
+
+  {
+    name: "Алкогольная зависимость",
+    icon: "🍺",
+    cost: 850,
+    health: 6
+  },
+
+  {
+    name: "Игровая зависимость",
+    icon: "🎰",
+    cost: 1500,
+    health: 1
+  },
+
+  {
+    name: "Зависимость от соцсетей",
+    icon: "📱",
+    cost: 0,
+    health: 1,
+    year: 2005
+  },
+
+  {
+    name: "Чрезмерное увлечение играми",
+    icon: "🎮",
+    cost: 200,
+    health: 1,
+    year: 1972
+  }
+];
+
+function ensureDestiny() {
+
+  if (!player) return;
+
+  const p = player;
+
+  p.attractiveness ??= random(20, 95);
+
+  p.diseases ??= [];
+  p.diseaseHistory ??= [];
+  p.addictions ??= [];
+
+  p.prisonYears ??= 0;
+  p.convictions ??= 0;
+
+  p.schoolPath ??=
+    p.age >= 18
+      ? "Среднее образование"
+      : p.age >= 6
+      ? "Обычная школа"
+      : "Не начато";
+
+  p.destinyFlags ??= {};
+
+  p.pregnancy ??= null;
+
+  p.familyPartner ??= null;
+
+  p.destinyPending ??= null;
+
+  if (!Array.isArray(p.kids)) {
+
+    p.kids = [];
+
+    for (let i = 0; i < (p.children || 0); i++) {
+
+      const female = chance(0.5);
+
+      p.kids.push({
+
+        name: generateWorldName(
+          p.worldCode || "US",
+          female
+        ).split(" ")[0],
+
+        female,
+
+        age: random(
+          0,
+          Math.max(0, p.age - 18)
+        ),
+
+        health: random(65, 100),
+
+        intellect: random(30, 90),
+
+        relationship: random(60, 100),
+
+        alive: true,
+
+        migrated: true
+      });
+    }
+  }
+
+  if (p.partner && !p.familyPartner) {
+
+    p.familyPartner = {
+
+      name: generateWorldName(
+        p.worldCode || "US",
+        !p.female
+      ),
+
+      age: Math.max(
+        18,
+        p.age + random(-3, 3)
+      ),
+
+      health: random(65, 100),
+
+      happiness: random(60, 95),
+
+      trust: random(55, 90),
+
+      since: p.year
+    };
+  }
+
+  if (!p.partner) {
+    p.familyPartner = null;
+  }
+
+  p.children = p.kids.filter(
+    child => child.alive
+  ).length;
+}
+
+function childhoodPoverty() {
+
+  return [
+    "Очень бедная",
+    "Бедная"
+  ].includes(player.family);
+}
+
+function childhoodWealth() {
+
+  return [
+    "Обеспеченная",
+    "Миллионеры",
+    "Миллиардеры"
+  ].includes(player.family);
+}
+
+function destinyCommit() {
+
+  ensureDestiny();
+
+  if (
+    player &&
+    !player.dead &&
+    player.health <= 0
+  ) {
+
+    die("Осложнения состояния здоровья");
+    return;
+  }
+
+  checkAchievements();
+
+  render();
+
+  save();
+}
+
+function destinyChoice(
+  title,
+  description,
+  options
+) {
+
+  modal(
+
+    title,
+
+    description,
+
+    options.map(option => ({
+
+      label: option.label,
+
+      desc: option.desc || "",
+
+      disabled: Boolean(option.disabled),
+
+      run: () => {
+
+        player.destinyPending = null;
+
+        if (option.run) option.run();
+
+        destinyCommit();
+
+        lastClock = performance.now();
+      }
+
+    })),
+
+    false
+  );
+}
+
+/* ==========================================
+   ОБРАЗОВАНИЕ
+   ========================================== */
+
+function schoolDecision() {
+
+  const p = player;
+
+  const poor = childhoodPoverty();
+
+  const wealthy = childhoodWealth();
+
+  const options = [
+
+    {
+      label: "🎒 Пойти в обычную школу",
+
+      desc: "Получать образование и знакомиться с людьми",
+
+      run: () => {
+
+        p.schoolPath = "Обычная школа";
+
+        change({
+          intellect: 5,
+          happiness: 5
+        });
+
+        log(
+          "🎒 Ты начал учиться в обычной школе.",
+          "good"
+        );
+      }
+    }
+  ];
+
+  if (poor) {
+
+    options.push(
+
+      {
+        label: "🏠 Остаться дома и помогать семье",
+
+        desc: "Образование будет отложено",
+
+        run: () => {
+
+          p.schoolPath = "Без школьного образования";
+
+          change({
+            stress: 7,
+            happiness: -4
+          });
+
+          log(
+            "🏠 Из-за семейных обстоятельств начало учёбы отложено."
+          );
+        }
+      },
+
+      {
+        label: "📚 Совмещать учёбу и помощь семье",
+
+        desc: "Повышенная нагрузка",
+
+        run: () => {
+
+          p.schoolPath = "Учёба и помощь семье";
+
+          change({
+            intellect: 4,
+            stress: 10
+          });
+
+          log(
+            "📚 Ты совмещаешь учёбу с помощью семье."
+          );
+        }
+      }
+    );
+  }
+
+  if (wealthy) {
+
+    options.push(
+
+      {
+        label: "🏫 Частная школа",
+
+        desc: "Обучение оплачивают родители",
+
+        run: () => {
+
+          p.schoolPath = "Частная школа";
+
+          change({
+            intellect: 10,
+            charisma: 5
+          });
+
+          log(
+            "🏫 Родители отправили тебя в частную школу.",
+            "good"
+          );
+        }
+      },
+
+      {
+        label: "🌍 Международная школа",
+
+        desc: "Новые знакомства и изучение языков",
+
+        run: () => {
+
+          p.schoolPath = "Международная школа";
+
+          change({
+            intellect: 9,
+            charisma: 10
+          });
+
+          log(
+            "🌍 Ты начал учиться в международной школе.",
+            "special"
+          );
+        }
+      }
+    );
+  }
+
+  options.push({
+
+    label: "📖 Домашнее обучение",
+
+    desc: "Обучаться самостоятельно с помощью семьи",
+
+    run: () => {
+
+      p.schoolPath = "Домашнее обучение";
+
+      change({
+        intellect: 4,
+        happiness: 4
+      });
+
+      log("📖 Ты начал обучаться дома.");
+    }
+  });
+
+  destinyChoice(
+
+    "🎒 Пора в школу",
+
+    poor
+      ? `Тебе исполнилось 6 лет.
+         Семья испытывает финансовые трудности.
+         Родителям нужна помощь, но у тебя есть
+         возможность начать обучение.`
+      : wealthy
+      ? `Родители готовы оплатить твоё образование.
+         Какую школу ты выберешь?`
+      : `Тебе исполнилось 6 лет.
+         Пришло время начать обучение.`,
+
+    options
+  );
+}
+
+function adulthoodDecision() {
+
+  const p = player;
+
+  const educated =
+    p.schoolPath !== "Без школьного образования";
+
+  destinyChoice(
+
+    "🎓 Начало взрослой жизни",
+
+    educated
+      ? "Тебе исполнилось 18 лет. Теперь нужно выбрать дальнейший путь."
+      : "Тебе исполнилось 18 лет. Школьного образования у тебя пока нет, но всё ещё можно изменить.",
+
+    [
+
+      {
+        label: "🎓 Поступить в университет",
+
+        desc: "Стоимость: " + localCash(2000),
+
+        disabled:
+          !educated ||
+          p.money < 2000 ||
+          p.intellect < 50 ||
+          p.degree ||
+          p.studying > 0,
+
+        run: () => {
+
+          p.money -= 2000;
+
+          p.studying = 4;
+
+          log(
+            "🎓 Ты поступил в университет.",
+            "special"
+          );
+        }
+      },
+
+      {
+        label: "💼 Найти первую работу",
+
+        run: () => {
+
+          const job = jobs.find(
+            j => j.name === "Продавец"
+          );
+
+          p.job = job.name;
+          p.salary = job.salary;
+          p.jobLevel = 1;
+
+          log(
+            "💼 Ты начал работать продавцом.",
+            "good"
+          );
+        }
+      },
+
+      {
+        label: "📚 Продолжить самостоятельное обучение",
+
+        run: () => {
+
+          change({
+            intellect: 10,
+            stress: 4
+          });
+
+          if (!educated) {
+
+            p.schoolPath =
+              "Восстановленное образование";
+          }
+
+          log(
+            "📚 Ты решил продолжить образование."
+          );
+        }
+      },
+
+      {
+        label: "🧭 Пока не определяться",
+
+        run: () => {
+
+          change({
+            happiness: 5,
+            stress: -5
+          });
+
+          log(
+            "Ты решил дать себе время на выбор будущего."
+          );
+        }
+      }
+    ]
+  );
+}
+
+/* ==========================================
+   ЗАБОЛЕВАНИЯ
+   ========================================== */
+
+function addDisease(disease) {
+
+  const p = player;
+
+  p.diseases.push({
+
+    ...disease,
+
+    diagnosed: p.age,
+
+    controlledUntil: -1
+  });
+
+  log(
+    "🏥 Диагноз: " + disease.name + ".",
+    "bad"
+  );
+}
+
+function diseaseDecision() {
+
+  const p = player;
+
+  const disease =
+    diseaseDatabase.find(
+      item =>
+        item.name === p.destinyDisease
+    );
+
+  if (!disease) {
+
+    p.destinyPending = null;
+
+    destinyCommit();
+
+    return;
+  }
+
+  destinyChoice(
+
+    "🏥 Проблемы со здоровьем",
+
+    `
+      <p>
+        У тебя обнаружено заболевание:
+      </p>
+
+      <h3 style="color:#fb7185">
+        ${escapeHtml(disease.name)}
+      </h3>
+
+      <p>
+        Стоимость лечения:
+        <b>${localCash(disease.price)}</b>
+      </p>
+
+      <p>
+        Что ты будешь делать?
+      </p>
+    `,
+
+    [
+
+      {
+        label: "🏥 Пройти лечение",
+
+        disabled: p.money < disease.price,
+
+        run: () => {
+
+          addDisease(disease);
+
+          treatDisease(
+            p.diseases.length - 1,
+            false
+          );
+        }
+      },
+
+      {
+        label: "👨‍👩‍👧 Попросить помощи у семьи",
+
+        run: () => {
+
+          addDisease(disease);
+
+          const support =
+            childhoodPoverty() ? 0.45 : 0.8;
+
+          if (chance(support)) {
+
+            treatDisease(
+              p.diseases.length - 1,
+              true
+            );
+
+            log(
+              "Семья помогла оплатить лечение.",
+              "good"
+            );
+
+          } else {
+
+            log(
+              "У семьи недостаточно средств для оплаты лечения.",
+              "bad"
+            );
+          }
+        }
+      },
+
+      {
+        label: "⏳ Отложить лечение",
+
+        run: () => {
+
+          addDisease(disease);
+
+          change({
+            health: -3,
+            stress: 5
+          });
+
+          log(
+            "Лечение пока отложено."
+          );
+        }
+      }
+    ]
+  );
+}
+
+function treatDisease(index, free = false) {
+
+  const p = player;
+
+  const disease = p.diseases[index];
+
+  if (!disease) return;
+
+  if (!free) {
+
+    if (p.money < disease.price) {
+
+      toast("Недостаточно денег.");
+
+      return;
+    }
+
+    p.money -= disease.price;
+  }
+
+  if (disease.chronic) {
+
+    disease.controlledUntil = p.year + 3;
+
+    change({
+      health: 5,
+      stress: -4
+    });
+
+    log(
+      "🩺 Заболевание под наблюдением: " +
+      disease.name + ".",
+      "good"
+    );
+
+  } else {
+
+    if (chance(0.85)) {
+
+      p.diseaseHistory.push({
+
+        name: disease.name,
+
+        age: p.age
+      });
+
+      p.diseases.splice(index, 1);
+
+      change({
+        health: 8,
+        happiness: 4
+      });
+
+      log(
+        "💚 Состояние улучшилось: " +
+        disease.name + ".",
+        "good"
+      );
+
+    } else {
+
+      disease.controlledUntil = p.year + 1;
+
+      log(
+        "Врачи продолжают наблюдение."
+      );
+    }
+  }
+}
+
+function medicalCard() {
+
+  ensureDestiny();
+
+  const p = player;
+
+  const choices = p.diseases.map(
+    (disease, index) => ({
+
+      label: "🩺 " + disease.name,
+
+      desc:
+        localCash(disease.price) +
+        (disease.controlledUntil >= p.year
+          ? " · Под наблюдением"
+          : ""),
+
+      disabled:
+        p.money < disease.price ||
+        p.actions <= 0 ||
+        disease.controlledUntil >= p.year,
+
+      run: () => {
+
+        p.actions--;
+
+        treatDisease(index);
+
+        destinyCommit();
+      }
+    })
+  );
+
+  modal(
+
+    "📋 Медицинская карта",
+
+    `
+      <p>
+        ❤️ Здоровье: ${p.health}%
+      </p>
+
+      <h3>Текущие заболевания</h3>
+
+      ${
+        p.diseases.length
+          ? p.diseases.map(d => `
+
+            <div class="world-info">
+
+              <b>${escapeHtml(d.name)}</b>
+
+              <br>
+
+              <small>
+                Диагностировано:
+                ${ageText(d.diagnosed)}
+              </small>
+
+              <br>
+
+              <small>
+                ${
+                  d.controlledUntil >= p.year
+                    ? "Под наблюдением"
+                    : "Требуется внимание"
+                }
+              </small>
+
+            </div>
+
+          `).join("")
+          : "Заболеваний не обнаружено."
+      }
+
+      <h3 style="margin-top:20px">
+        Перенесённые заболевания
+      </h3>
+
+      ${
+        p.diseaseHistory.length
+          ? p.diseaseHistory.map(d =>
+              escapeHtml(d.name) +
+              " — " +
+              ageText(d.age)
+            ).join("<br>")
+          : "Нет записей"
+      }
+    `,
+
+    choices
+  );
+}
+
+/* ==========================================
+   ЗАВИСИМОСТИ
+   ========================================== */
+
+function temptationDecision() {
+
+  const p = player;
+
+  const addiction =
+    addictionDatabase.find(
+      item => item.name === p.destinyAddiction
+    );
+
+  if (!addiction) {
+
+    p.destinyPending = null;
+
+    destinyCommit();
+
+    return;
+  }
+
+  destinyChoice(
+
+    "⚠️ Жизненная развилка",
+
+    `
+      <p>
+        Из-за стресса у тебя появилась
+        нездоровая привычка.
+      </p>
+
+      <h3>
+        ${addiction.icon}
+        ${escapeHtml(addiction.name)}
+      </h3>
+
+      <p>
+        Пока ситуация не стала серьёзной,
+        можно обратиться за поддержкой.
+      </p>
+    `,
+
+    [
+
+      {
+        label: "🤝 Попросить поддержки близких",
+
+        run: () => {
+
+          change({
+            stress: -12,
+            happiness: 5
+          });
+
+          log(
+            "🤝 Близкие помогли справиться с трудностями.",
+            "good"
+          );
+        }
+      },
+
+      {
+        label: "🩺 Обратиться к специалисту",
+
+        desc: localCash(150),
+
+        disabled: p.money < 150,
+
+        run: () => {
+
+          p.money -= 150;
+
+          change({
+            stress: -20,
+            happiness: 6
+          });
+
+          log(
+            "Ты получил профессиональную поддержку.",
+            "good"
+          );
+        }
+      },
+
+      {
+        label: "Не обращать внимания",
+
+        run: () => {
+
+          if (chance(0.65)) {
+
+            p.addictions.push({
+
+              ...addiction,
+
+              level: random(15, 35),
+
+              since: p.age
+            });
+
+            log(
+              "⚠️ Сформировалась зависимость: " +
+              addiction.name + ".",
+              "bad"
+            );
+          }
+        }
+      }
+    ]
+  );
+}
+
+function addictionMenu() {
+
+  ensureDestiny();
+
+  const p = player;
+
+  const choices = p.addictions.map(
+    (item, index) => ({
+
+      label: "🤝 Помощь: " + item.name,
+
+      desc: "Стоимость: " + localCash(200),
+
+      disabled:
+        p.money < 200 ||
+        p.actions <= 0,
+
+      run: () => {
+
+        act(
+
+          "Ты обратился за поддержкой.",
+
+          200,
+
+          {
+            stress: -10,
+            happiness: 3
+          },
+
+          () => {
+
+            item.level -= random(20, 45);
+
+            if (item.level <= 0) {
+
+              p.addictions.splice(index, 1);
+
+              log(
+                "💚 Ты справился с зависимостью.",
+                "special"
+              );
+            }
+          }
+        );
+      }
+    })
+  );
+
+  if (p.addictions.length) {
+
+    choices.push({
+
+      label: "🤝 Бесплатная группа поддержки",
+
+      disabled: p.actions <= 0,
+
+      run: () => {
+
+        act(
+
+          "Ты посетил группу поддержки.",
+
+          0,
+
+          {stress: -6},
+
+          () => {
+
+            const item = p.addictions[0];
+
+            item.level -= random(8, 20);
+
+            if (item.level <= 0) {
+
+              p.addictions.shift();
+
+              log(
+                "💚 Ты справился с зависимостью.",
+                "special"
+              );
+            }
+          }
+        );
+      }
+    });
+  }
+
+  modal(
+
+    "💔 Зависимости",
+
+    p.addictions.length
+
+      ? p.addictions.map(item => `
+
+        <div class="world-info">
+
+          <b>
+            ${item.icon}
+            ${escapeHtml(item.name)}
+          </b>
+
+          <p>
+            Уровень: ${item.level}%
+          </p>
+
+          <div class="track">
+
+            <div
+              class="fill"
+              style="
+                width:${item.level}%;
+                background:#fb7185;
+              ">
+            </div>
+
+          </div>
+
+          <p style="margin-top:12px">
+
+            Расходы в год:
+
+            ${localCash(
+              Math.round(
+                item.cost * item.level / 100
+              )
+            )}
+
+          </p>
+
+        </div>
+
+      `).join("")
+
+      : "У персонажа нет активных зависимостей.",
+
+    choices
+  );
+}
+
+/* ==========================================
+   ЗАКОН И ТЮРЬМА
+   ========================================== */
+
+function crimeDecision() {
+
+  const p = player;
+
+  destinyChoice(
+
+    "⚠️ Сомнительное предложение",
+
+    `
+      Знакомый предлагает поучаствовать
+      в незаконной схеме заработка.
+
+      Возможны серьёзные последствия.
+    `,
+
+    [
+
+      {
+        label: "❌ Отказаться",
+
+        run: () => {
+
+          change({
+            stress: -3
+          });
+
+          log(
+            "Ты отказался от сомнительного предложения.",
+            "good"
+          );
+        }
+      },
+
+      {
+        label: "🚶 Прекратить общение",
+
+        run: () => {
+
+          change({
+            happiness: 3
+          });
+
+          log(
+            "Ты решил больше не общаться с этим знакомым."
+          );
+        }
+      },
+
+      {
+        label: "⚠️ Согласиться",
+
+        desc: "Высокий риск судебных последствий",
+
+        run: () => {
+
+          if (chance(0.65)) {
+
+            p.prisonYears = random(1, 5);
+
+            p.convictions++;
+
+            p.job = null;
+            p.salary = 0;
+            p.jobLevel = 0;
+
+            const fine = Math.min(
+              p.money,
+              random(1000, 6000)
+            );
+
+            p.money -= fine;
+
+            change({
+              happiness: -25,
+              stress: 25
+            });
+
+            log(
+              "⚖️ Суд назначил заключение на " +
+              ageText(p.prisonYears) +
+              ". Штраф: " +
+              localCash(fine) + ".",
+              "bad"
+            );
+
+            modal(
+
+              "⚖️ Приговор",
+
+              `
+                <h3>Вынесен обвинительный приговор</h3>
+
+                <p>
+                  🔒 Срок:
+                  ${ageText(p.prisonYears)}
+                </p>
+
+                <p>
+                  💰 Штраф: ${localCash(fine)}
+                </p>
+
+                <p>
+                  Возраст при освобождении:
+                  ${ageText(p.age + p.prisonYears)}
+                </p>
+
+                <p>
+                  Ты потерял работу.
+                </p>
+              `,
+
+              [{
+                label: "Продолжить",
+                primary: true,
+                run: () => {}
+              }],
+
+              false
+            );
+
+          } else {
+
+            change({
+              stress: 15,
+              happiness: -5
+            });
+
+            log(
+              "Сомнительное предприятие закончилось неприятностями.",
+              "bad"
+            );
+          }
+        }
+      }
+    ]
+  );
+}
+
+function prisonMenu() {
+
+  ensureDestiny();
+
+  const p = player;
+
+  if (!p.prisonYears) {
+
+    modal(
+
+      "⚖️ Закон",
+
+      `
+        <p>
+          Судимостей: ${p.convictions}
+        </p>
+
+        <p>
+          Статус: на свободе
+        </p>
+      `
+    );
+
+    return;
+  }
+
+  modal(
+
+    "🔒 Заключение",
+
+    `
+      <h3>
+        Осталось:
+        ${ageText(p.prisonYears)}
+      </h3>
+
+      <p>
+        Освобождение: ${p.year + p.prisonYears} год
+      </p>
+
+      <p>
+        Судимостей: ${p.convictions}
+      </p>
+    `,
+
+    [
+
+      {
+        label: "📚 Читать книги",
+
+        run: () => act(
+          "Ты читал книги.",
+          0,
+          {
+            intellect: 6,
+            stress: -5
+          }
+        )
+      },
+
+      {
+        label: "🏋️ Тренироваться",
+
+        run: () => act(
+          "Ты занимался спортом.",
+          0,
+          {
+            strength: 6,
+            health: 3
+          }
+        )
+      },
+
+      {
+        label: "✉️ Написать близким",
+
+        run: () => act(
+          "Ты написал письмо близким.",
+          0,
+          {
+            happiness: 7,
+            stress: -8
+          }
+        )
+      }
+    ]
+  );
+}
+
+/* ==========================================
+   ДЕТИ И БЕРЕМЕННОСТЬ
+   ========================================== */
+
+function createDestinyChild(adopted = false) {
+
+  const p = player;
+
+  const female = chance(0.5);
+
+  const firstName = generateWorldName(
+    p.worldCode || "US",
+    female
+  ).split(" ")[0];
+
+  const child = {
+
+    name: firstName,
+
+    female,
+
+    age: adopted ? random(0, 5) : 0,
+
+    health: random(60, 100),
+
+    intellect: random(30, 90),
+
+    relationship: random(65, 100),
+
+    alive: true,
+
+    adopted
+  };
+
+  p.kids.push(child);
+
+  p.children = p.kids.filter(
+    item => item.alive
+  ).length;
+
+  change({
+    happiness: 18,
+    stress: 6
+  });
+
+  log(
+
+    adopted
+      ? `❤️ В семье появился приёмный ребёнок: ${firstName}.`
+      : `👶 Родился ребёнок: ${firstName}.`,
+
+    "special"
+  );
+}
+
+function planFamily() {
+
+  ensureDestiny();
+
+  const p = player;
+
+  if (!p.partner || !p.familyPartner) {
+
+    toast("Сначала необходимо создать отношения.");
+
+    return;
+  }
+
+  if (p.age < 18 || p.familyPartner.age < 18) {
+
+    toast("Оба партнёра должны быть совершеннолетними.");
+
+    return;
+  }
+
+  if (p.pregnancy) {
+
+    modal(
+
+      "🤰 Ожидание ребёнка",
+
+      `
+        <p>
+          Семья ожидает пополнения.
+        </p>
+
+        <p>
+          Предполагаемый год рождения:
+          ${p.pregnancy.dueYear}
+        </p>
+
+        <p>
+          Медицинское наблюдение:
+          ${p.pregnancy.care ? "Да" : "Нет"}
+        </p>
+      `,
+
+      [
+
+        {
+          label: "🏥 Организовать наблюдение",
+
+          desc: localCash(300),
+
+          disabled:
+            p.pregnancy.care ||
+            p.money < 300,
+
+          run: () => act(
+
+            "Организовано медицинское наблюдение.",
+
+            300,
+
+            {stress: -5},
+
+            () => p.pregnancy.care = true
+          )
+        }
+      ]
+    );
+
+    return;
+  }
+
+  const pregnancyAge = p.female
+    ? p.age
+    : p.familyPartner.age;
+
+  modal(
+
+    "👶 Планирование семьи",
+
+    `
+      <p>
+        Отношения: ${p.relationship}%
+      </p>
+
+      <p>
+        Возраст партнёра:
+        ${ageText(p.familyPartner.age)}
+      </p>
+
+      <p>
+        Решение принимается совместно.
+        Появление ребёнка не гарантировано.
+      </p>
+    `,
+
+    [
+
+      {
+        label: "❤️ Обсудить рождение ребёнка",
+
+        disabled:
+          pregnancyAge > 49 ||
+          p.relationship < 50,
+
+        run: () => act(
+
+          "Вы обсудили планы на семью.",
+
+          0,
+
+          {},
+
+          () => {
+
+            if (!chance(p.relationship / 100)) {
+
+              log(
+                "Вы решили пока отложить рождение ребёнка."
+              );
+
+              return;
+            }
+
+            const probability =
+              pregnancyAge < 30 ? 0.65 :
+              pregnancyAge < 35 ? 0.55 :
+              pregnancyAge < 40 ? 0.35 :
+              pregnancyAge < 45 ? 0.15 :
+              0.04;
+
+            const healthFactor =
+              (p.health + p.familyPartner.health) / 200;
+
+            if (chance(probability * healthFactor)) {
+
+              p.pregnancy = {
+
+                dueYear: p.year + 1,
+
+                care: false,
+
+                pregnancyAge,
+
+                partnerName: p.familyPartner.name
+              };
+
+              log(
+                "🤰 Вы ожидаете ребёнка!",
+                "special"
+              );
+
+              modal(
+
+                "🤰 Новости в семье",
+
+                `
+                  <p>
+                    Вы узнали о беременности.
+                  </p>
+
+                  <p>
+                    Предполагаемый год рождения:
+                    ${p.year + 1}
+                  </p>
+
+                  <p>
+                    Можно организовать медицинское наблюдение.
+                  </p>
+                `,
+
+                [
+
+                  {
+                    label: "🏥 Организовать наблюдение",
+
+                    desc: localCash(300),
+
+                    disabled: p.money < 300,
+
+                    run: () => {
+
+                      p.money -= 300;
+
+                      p.pregnancy.care = true;
+
+                      log(
+                        "Организовано наблюдение врача."
+                      );
+
+                      destinyCommit();
+                    }
+                  },
+
+                  {
+                    label: "Продолжить",
+
+                    run: () => {}
+                  }
+                ],
+
+                false
+              );
+
+            } else {
+
+              log(
+                "В этом году беременность не наступила."
+              );
+            }
+          }
+        )
+      },
+
+      {
+        label: "🏠 Подать документы на усыновление",
+
+        desc: "Игровые расходы: " + localCash(500),
+
+        disabled:
+          p.age < 21 ||
+          p.money < 500 ||
+          p.relationship < 60,
+
+        run: () => act(
+
+          "Вы подали документы на усыновление.",
+
+          500,
+
+          {},
+
+          () => {
+
+            if (chance(0.65)) {
+
+              createDestinyChild(true);
+
+            } else {
+
+              log(
+                "Заявку пока не одобрили."
+              );
+            }
+          }
+        )
+      }
+    ]
+  );
+}
+
+function processPregnancy() {
+
+  const p = player;
+
+  if (
+    !p.pregnancy ||
+    p.year < p.pregnancy.dueYear
+  ) return;
+
+  const pregnancy = p.pregnancy;
+
+  p.pregnancy = null;
+
+  const complicationChance =
+    pregnancy.pregnancyAge >= 40
+      ? 0.2
+      : 0.09;
+
+  if (chance(complicationChance)) {
+
+    change({
+      happiness: -18,
+      stress: 16
+    });
+
+    log(
+      "🕊️ Семья пережила потерю беременности.",
+      "bad"
+    );
+
+    p.familyNotice =
+      "loss";
+
+    return;
+  }
+
+  createDestinyChild();
+
+  const twins = chance(0.018);
+
+  if (twins) {
+
+    createDestinyChild();
+
+    log(
+      "👶 В вашей семье родились близнецы!",
+      "special"
+    );
+  }
+
+  if (pregnancy.care) {
+
+    change({
+      stress: -6,
+      health: 3
+    });
+  }
+
+  p.familyNotice =
+    twins ? "twins" : "birth";
+}
+
+function childrenMenu() {
+
+  ensureDestiny();
+
+  const p = player;
+
+  const choices = [];
+
+  p.kids.forEach((child, index) => {
+
+    if (!child.alive) return;
+
+    choices.push({
+
+      label: "❤️ Провести время: " + child.name,
+
+      disabled: p.actions <= 0,
+
+      run: () => act(
+
+        "Ты провёл время с ребёнком.",
+
+        0,
+
+        {
+          happiness: 8,
+          stress: -5
+        },
+
+        () => {
+
+          p.kids[index].relationship = clamp(
+            child.relationship + 12
+          );
+        }
+      )
+    });
+
+    if (child.health < 90) {
+
+      choices.push({
+
+        label: "🏥 Посетить врача: " + child.name,
+
+        desc: localCash(150),
+
+        disabled:
+          p.actions <= 0 ||
+          p.money < 150,
+
+        run: () => act(
+
+          "Вы посетили врача.",
+
+          150,
+
+          {},
+
+          () => {
+
+            child.health = clamp(
+              child.health + 20
+            );
+          }
+        )
+      });
+    }
+  });
+
+  modal(
+
+    "👨‍👩‍👧 Мои дети",
+
+    p.kids.length
+
+      ? p.kids.map(child => `
+
+        <div class="world-info">
+
+          <h3>
+            ${
+              !child.alive
+                ? "🕊️"
+                : child.female
+                ? "👧"
+                : "👦"
+            }
+
+            ${escapeHtml(child.name)}
+          </h3>
+
+          <p>
+            Возраст: ${ageText(child.age)}
+          </p>
+
+          ${
+            child.alive
+              ? `
+                ❤️ Здоровье: ${child.health}%
+                <br>
+                🧠 Интеллект: ${child.intellect}%
+                <br>
+                🤝 Отношения: ${child.relationship}%
+                <br>
+                ${
+                  child.age < 6
+                    ? "Дошкольный возраст"
+                    : child.age < 18
+                    ? "Учится в школе"
+                    : "Взрослый человек"
+                }
+              `
+              : `
+                <span class="muted">
+                  Год смерти: ${child.deathYear}
+                </span>
+              `
+          }
+
+        </div>
+
+      `).join("")
+
+      : "У тебя пока нет детей.",
+
+    choices
+  );
+}
+
+/* ==========================================
+   ЕЖЕГОДНАЯ СИМУЛЯЦИЯ
+   ========================================== */
+
+function processDestinyYear() {
+
+  const p = player;
+
+  ensureDestiny();
+
+  if (p.prisonYears > 0) {
+
+    p.prisonYears--;
+
+    change({
+      happiness: -4,
+      stress: 6
+    });
+
+    if (p.prisonYears === 0) {
+
+      log(
+        "🔓 Срок заключения завершён. Ты снова на свободе.",
+        "special"
+      );
+
+    } else {
+
+      log(
+        "🔒 До освобождения: " +
+        ageText(p.prisonYears) + "."
+      );
+    }
+  }
+
+  if (p.familyPartner && p.partner) {
+
+    const partner = p.familyPartner;
+
+    partner.age++;
+
+    partner.health = clamp(
+      partner.health + random(-3, 2)
+    );
+
+    if (partner.age > 65) {
+
+      partner.health = clamp(
+        partner.health - random(1, 4)
+      );
+    }
+
+    if (
+      partner.health <= 0 ||
+      (
+        partner.age > 75 &&
+        chance((partner.age - 75) / 350)
+      )
+    ) {
+
+      log(
+        "🕊️ Ушёл из жизни близкий человек: " +
+        partner.name + ".",
+        "bad"
+      );
+
+      p.partner = false;
+      p.married = false;
+      p.familyPartner = null;
+
+      change({
+        happiness: -25,
+        stress: 20
+      });
+    }
+  }
+
+  for (const child of p.kids) {
+
+    if (!child.alive) continue;
+
+    child.age++;
+
+    child.health = clamp(
+      child.health + random(-3, 3)
+    );
+
+    if (chance(0.05)) {
+
+      child.health = clamp(
+        child.health - random(5, 15)
+      );
+
+      log(
+        "🤒 Заболел ребёнок: " +
+        child.name + ".",
+        "bad"
+      );
+    }
+
+    if (child.age === 6) {
+
+      log(
+        "🎒 " + child.name +
+        " начинает учиться в школе.",
+        "good"
+      );
+    }
+
+    if (child.age === 18) {
+
+      log(
+        "🎓 " + child.name +
+        " достигает совершеннолетия.",
+        "special"
+      );
+    }
+
+    if (child.age >= 60) {
+
+      child.health = clamp(
+        child.health - random(1, 3)
+      );
+    }
+
+    const severeRisk =
+      child.health < 15
+        ? 0.03
+        : 0.00015;
+
+    if (
+      child.health <= 0 ||
+      chance(severeRisk)
+    ) {
+
+      child.alive = false;
+      child.deathYear = p.year;
+
+      change({
+        happiness: -30,
+        stress: 25
+      });
+
+      log(
+        "🕊️ Семья пережила утрату. Ушёл из жизни " +
+        child.name + ".",
+        "bad"
+      );
+
+      p.familyNotice = "childLoss";
+    }
+  }
+
+  processPregnancy();
+
+  for (let i = p.diseases.length - 1; i >= 0; i--) {
+
+    const disease = p.diseases[i];
+
+    const controlled =
+      disease.controlledUntil >= p.year;
+
+    if (!controlled) {
+
+      change({
+        health: -disease.damage
+      });
+
+      if (disease.name === "Депрессия") {
+
+        change({
+          happiness: -8,
+          stress: 7
+        });
+      }
+    }
+
+    if (
+      !disease.chronic &&
+      chance(disease.recovery)
+    ) {
+
+      p.diseaseHistory.push({
+        name: disease.name,
+        age: p.age
+      });
+
+      p.diseases.splice(i, 1);
+
+      log(
+        "💚 Состояние улучшилось: " +
+        disease.name + ".",
+        "good"
+      );
+    }
+  }
+
+  for (const item of p.addictions) {
+
+    item.level = clamp(
+      item.level + random(1, 8)
+    );
+
+    const cost = Math.min(
+      p.money,
+      Math.round(
+        item.cost * item.level / 100
+      )
+    );
+
+    p.money -= cost;
+
+    change({
+      health: -Math.ceil(
+        item.health * item.level / 100
+      ),
+      stress: 2
+    });
+  }
+
+  if (
+    p.age >= 6 &&
+    p.age < 18
+  ) {
+
+    if (p.schoolPath === "Частная школа") {
+      change({intellect: 2});
+    }
+
+    if (p.schoolPath === "Международная школа") {
+      change({intellect: 2, charisma: 2});
+    }
+
+    if (p.schoolPath === "Учёба и помощь семье") {
+      change({stress: 3});
+    }
+  }
+
+  if (p.health > 80 && p.age >= 18) {
+
+    if (chance(0.15)) {
+      change({attractiveness: 1});
+    }
+  }
+
+  if (p.stress > 85 && p.age >= 18) {
+
+    if (chance(0.2)) {
+      change({attractiveness: -1});
+    }
+  }
+
+  ensureDestiny();
+}
+
+/* ==========================================
+   ВСПЛЫВАЮЩИЕ ВОЗМОЖНОСТИ
+   ========================================== */
+
+function schoolFriendDecision() {
+
+  const p = player;
+
+  destinyChoice(
+
+    "👥 Новые знакомства",
+
+    "Тебя пригласили провести время с другими детьми. Как ты поступишь?",
+
+    [
+
+      {
+        label: "😊 Согласиться",
+
+        run: () => {
+
+          p.friends++;
+
+          change({
+            happiness: 8,
+            charisma: 6
+          });
+
+          log(
+            "У тебя появился новый друг.",
+            "good"
+          );
+        }
+      },
+
+      {
+        label: "📚 Посвятить время учёбе",
+
+        run: () => {
+
+          change({
+            intellect: 7
+          });
+
+          log(
+            "Ты решил заняться самообразованием."
+          );
+        }
+      },
+
+      {
+        label: "🎨 Заняться любимым хобби",
+
+        run: () => {
+
+          change({
+            happiness: 9,
+            stress: -5
+          });
+
+          log(
+            "Ты посвятил день своему увлечению."
+          );
+        }
+      }
+    ]
+  );
+}
+
+function workOpportunity() {
+
+  const p = player;
+
+  const availableJobs = jobs.filter(job =>
+
+    p.age >= job.age &&
+    p.intellect >= job.iq &&
+    (!job.degree || p.degree) &&
+    (!job.str || p.strength >= job.str) &&
+    (!job.year || p.year >= job.year)
+
+  );
+
+  if (!availableJobs.length) {
+
+    p.destinyPending = null;
+
+    destinyCommit();
+
+    return;
+  }
+
+  const job =
+    availableJobs.find(
+      j => j.name === p.offeredJob
+    ) || availableJobs[0];
+
+  destinyChoice(
+
+    "💼 Предложение работы",
+
+    `
+      <p>
+        У тебя появилась возможность устроиться
+        на новую работу.
+      </p>
+
+      <div class="world-info">
+
+        <h3>${escapeHtml(job.name)}</h3>
+
+        В месяц:
+        <b>${localCash(job.salary / 12)}</b>
+
+        <br><br>
+
+        В год:
+        <b>${localCash(job.salary)}</b>
+
+      </div>
+    `,
+
+    [
+
+      {
+        label: "✅ Принять предложение",
+
+        run: () => {
+
+          p.job = job.name;
+          p.salary = job.salary;
+          p.jobLevel = 1;
+
+          change({
+            happiness: 8,
+            stress: 5
+          });
+
+          log(
+            "💼 Ты устроился на работу: " +
+            job.name + ".",
+            "good"
+          );
+        }
+      },
+
+      {
+        label: "❌ Отказаться",
+
+        run: () => {
+
+          log(
+            "Ты отказался от предложения работы."
+          );
+        }
+      }
+    ]
+  );
+}
+
+function loveOpportunity() {
+
+  const p = player;
+
+  const candidate = p.destinyCandidate;
+
+  if (!candidate) {
+
+    p.destinyPending = null;
+
+    destinyCommit();
+
+    return;
+  }
+
+  destinyChoice(
+
+    "❤️ Новое знакомство",
+
+    `
+      <p>
+        На жизненном пути тебе встретился
+        интересный человек.
+      </p>
+
+      <div class="world-info">
+
+        <h3>${escapeHtml(candidate.name)}</h3>
+
+        Возраст: ${ageText(candidate.age)}
+
+        <br><br>
+
+        Интересы: ${escapeHtml(candidate.hobby)}
+
+      </div>
+
+      <p>
+        Хочешь узнать этого человека ближе?
+      </p>
+    `,
+
+    [
+
+      {
+        label: "❤️ Попробовать начать отношения",
+
+        run: () => {
+
+          const probability = Math.min(
+            0.95,
+            0.35 +
+            p.charisma / 300 +
+            p.attractiveness / 500
+          );
+
+          if (chance(probability)) {
+
+            p.partner = true;
+            p.relationship = 60;
+
+            p.familyPartner = {
+
+              ...candidate,
+
+              health: random(65, 100),
+              happiness: random(60, 95),
+              trust: random(55, 90),
+              since: p.year
+            };
+
+            change({
+              happiness: 15
+            });
+
+            log(
+              "❤️ Ты начал встречаться с " +
+              candidate.name + ".",
+              "special"
+            );
+
+          } else {
+
+            log(
+              "Романтические чувства оказались не взаимными."
+            );
+          }
+        }
+      },
+
+      {
+        label: "🤝 Остаться друзьями",
+
+        run: () => {
+
+          p.friends++;
+
+          change({
+            happiness: 6,
+            charisma: 3
+          });
+
+          log(
+            "У тебя появился новый друг."
+          );
+        }
+      },
+
+      {
+        label: "Отказаться от знакомства",
+
+        run: () => {
+
+          log(
+            "Ты решил не продолжать знакомство."
+          );
+        }
+      }
+    ]
+  );
+}
+
+function marriageOpportunity() {
+
+  const p = player;
+
+  destinyChoice(
+
+    "💍 Разговор о будущем",
+
+    `
+      <p>
+        Вы обсуждаете возможность вступить в брак.
+      </p>
+
+      <p>
+        Партнёр:
+        ${escapeHtml(p.familyPartner.name)}
+      </p>
+
+      <p>
+        Отношения: ${p.relationship}%
+      </p>
+    `,
+
+    [
+
+      {
+        label: "💍 Заключить брак",
+
+        desc: "Скромная церемония",
+
+        run: () => {
+
+          p.married = true;
+
+          change({
+            happiness: 18
+          });
+
+          log(
+            "💍 Вы заключили брак.",
+            "special"
+          );
+        }
+      },
+
+      {
+        label: "🎉 Организовать большую свадьбу",
+
+        desc: localCash(2000),
+
+        disabled: p.money < 2000,
+
+        run: () => {
+
+          p.money -= 2000;
+          p.married = true;
+
+          change({
+            happiness: 22
+          });
+
+          log(
+            "💍 Вы сыграли большую свадьбу!",
+            "special"
+          );
+        }
+      },
+
+      {
+        label: "⏳ Пока не торопиться",
+
+        run: () => {
+
+          log(
+            "Вы решили отложить свадьбу."
+          );
+        }
+      }
+    ]
+  );
+}
+
+function familyNotification() {
+
+  const p = player;
+
+  const type = p.familyNotice;
+
+  const messages = {
+
+    loss: [
+      "🕊️ Потеря беременности",
+      "Семья пережила потерю беременности. Это тяжёлое событие. Близким может понадобиться время и поддержка."
+    ],
+
+    birth: [
+      "👶 Пополнение в семье",
+      "В вашей семье появился ребёнок. Теперь он будет расти и проживать свою собственную жизнь."
+    ],
+
+    twins: [
+      "👶 Правду говорят: счастье бывает двойным",
+      "В вашей семье родились близнецы!"
+    ],
+
+    childLoss: [
+      "🕊️ Потеря близкого человека",
+      "В вашей семье произошла тяжёлая утрата."
+    ]
+  };
+
+  const message = messages[type];
+
+  if (!message) {
+
+    p.destinyPending = null;
+
+    destinyCommit();
+
+    return;
+  }
+
+  destinyChoice(
+
+    message[0],
+
+    message[1],
+
+    [
+
+      {
+        label: "Продолжить",
+
+        run: () => {
+
+          p.familyNotice = null;
+        }
+      },
+
+      {
+        label: "🤝 Провести время с близкими",
+
+        run: () => {
+
+          p.familyNotice = null;
+
+          change({
+            stress: -8,
+            happiness: 4
+          });
+
+          log(
+            "Семья провела время вместе."
+          );
+        }
+      }
+    ]
+  );
+}
+
+function selectDestinyEvent() {
+
+  const p = player;
+
+  if (p.familyNotice) {
+    return "familyNotice";
+  }
+
+  if (p.age === 6) return "school";
+
+  if (p.age === 18 && !p.prisonYears) {
+    return "adult";
+  }
+
+  if (p.age === 9) return "friend";
+
+  if (
+    p.age > 0 &&
+    p.diseases.length < 3 &&
+    chance(
+      p.age >= 65 ? 0.18 :
+      p.age >= 40 ? 0.11 :
+      0.065
+    )
+  ) {
+
+    const allowed = diseaseDatabase.filter(d =>
+
+      p.age >= d.age &&
+
+      !p.diseases.some(
+        active => active.name === d.name
+      )
+    );
+
+    if (allowed.length) {
+
+      const selected = weighted(
+
+        allowed,
+
+        d =>
+          d.damage >= 13 ? 1 :
+          d.chronic ? 3 :
+          8
+      );
+
+      p.destinyDisease = selected.name;
+
+      return "disease";
+    }
+  }
+
+  if (p.prisonYears > 0) return null;
+
+  if (
+    p.age >= 18 &&
+    p.stress >= 45 &&
+    chance(0.12)
+  ) {
+
+    const options = addictionDatabase.filter(a =>
+
+      (!a.year || p.year >= a.year) &&
+
+      !p.addictions.some(
+        active => active.name === a.name
+      )
+    );
+
+    if (options.length) {
+
+      p.destinyAddiction = pick(options).name;
+
+      return "addiction";
+    }
+  }
+
+  if (
+    p.age >= 18 &&
+    p.age <= 60 &&
+    chance(0.035)
+  ) {
+
+    return "crime";
+  }
+
+  if (
+    p.age >= 18 &&
+    p.age <= 85 &&
+    !p.partner &&
+    chance(0.25)
+  ) {
+
+    p.destinyCandidate = {
+
+      name: generateWorldName(
+        p.worldCode,
+        !p.female
+      ),
+
+      age: Math.max(
+        18,
+        p.age + random(-5, 5)
+      ),
+
+      hobby: pick([
+        "Музыка",
+        "Спорт",
+        "Книги",
+        "Путешествия",
+        "Рисование",
+        "Кино",
+        "Кулинария"
+      ])
+    };
+
+    return "love";
+  }
+
+  if (
+    p.partner &&
+    p.familyPartner &&
+    p.age >= 18 &&
+    p.familyPartner.age >= 18 &&
+    p.relationship >= 60 &&
+    !p.married &&
+    chance(0.25)
+  ) {
+
+    return "marriage";
+  }
+
+  if (
+    p.age >= 18 &&
+    p.age < 65 &&
+    !p.job &&
+    chance(p.convictions ? 0.23 : 0.42)
+  ) {
+
+    const possible = jobs.filter(job =>
+
+      p.age >= job.age &&
+      p.intellect >= job.iq &&
+      (!job.degree || p.degree) &&
+      (!job.str || p.strength >= job.str) &&
+      (!job.year || p.year >= job.year)
+    );
+
+    if (possible.length) {
+
+      p.offeredJob = pick(possible).name;
+
+      return "work";
+    }
+  }
+
+  return null;
+}
+
+function showDestinyEvent() {
+
+  const p = player;
+
+  if (!p || !p.destinyPending) return;
+
+  const handlers = {
+
+    school: schoolDecision,
+
+    adult: adulthoodDecision,
+
+    friend: schoolFriendDecision,
+
+    disease: diseaseDecision,
+
+    addiction: temptationDecision,
+
+    crime: crimeDecision,
+
+    work: workOpportunity,
+
+    love: loveOpportunity,
+
+    marriage: marriageOpportunity,
+
+    familyNotice: familyNotification
+  };
+
+  const handler = handlers[p.destinyPending];
+
+  if (handler) {
+
+    handler();
+
+  } else {
+
+    p.destinyPending = null;
+
+    destinyCommit();
+  }
+}
+
+/* ==========================================
+   ОБНОВЛЁННЫЕ ОТНОШЕНИЯ
+   ========================================== */
+
+relationships = function() {
+
+  ensureDestiny();
+
+  if (!requireAge(5)) return;
+
+  const p = player;
+
+  const options = [
+
+    {
+      label: "👥 Завести нового друга",
+
+      run: () => act(
+
+        "У тебя появился новый друг.",
+
+        0,
+
+        {
+          happiness: 7,
+          charisma: 4
+        },
+
+        () => p.friends++
+      )
+    },
+
+    {
+      label: "🎉 Провести время с друзьями",
+
+      disabled: p.friends < 1,
+
+      run: () => act(
+
+        "Ты провёл время с друзьями.",
+
+        0,
+
+        {
+          happiness: 10,
+          stress: -10
+        }
+      )
+    },
+
+    {
+      label: "👶 Мои дети",
+
+      run: childrenMenu
+    }
+  ];
+
+  if (p.age >= 18 && !p.partner) {
+
+    options.push({
+
+      label: "❤️ Познакомиться",
+
+      disabled: p.actions <= 0,
+
+      run: () => {
+
+        p.actions--;
+
+        p.destinyCandidate = {
+
+          name: generateWorldName(
+            p.worldCode,
+            !p.female
+          ),
+
+          age: Math.max(
+            18,
+            p.age + random(-4, 4)
+          ),
+
+          hobby: pick([
+            "Музыка",
+            "Спорт",
+            "Путешествия",
+            "Кино"
+          ])
+        };
+
+        p.destinyPending = "love";
+
+        save();
+
+        showDestinyEvent();
+      }
+    });
+  }
+
+  if (p.partner && p.familyPartner) {
+
+    options.push(
+
+      {
+        label: "🌹 Провести время вместе",
+
+        run: () => act(
+
+          "Вы прекрасно провели время.",
+
+          0,
+
+          {
+            happiness: 10,
+            stress: -8
+          },
+
+          () => {
+
+            p.relationship = clamp(
+              p.relationship + 15
+            );
+
+            p.familyPartner.trust = clamp(
+              p.familyPartner.trust + 5
+            );
+          }
+        )
+      },
+
+      {
+        label: "🎁 Сделать подарок",
+
+        desc: localCash(100),
+
+        disabled: p.money < 100,
+
+        run: () => act(
+
+          "Ты сделал подарок близкому человеку.",
+
+          100,
+
+          {happiness: 5},
+
+          () => {
+
+            p.relationship = clamp(
+              p.relationship + 10
+            );
+          }
+        )
+      }
+    );
+
+    if (!p.married && p.relationship >= 60) {
+
+      options.push({
+
+        label: "💍 Обсудить брак",
+
+        disabled:
+          p.age < 18 ||
+          p.familyPartner.age < 18 ||
+          p.actions <= 0,
+
+        run: () => {
+
+          p.actions--;
+
+          p.destinyPending = "marriage";
+
+          save();
+
+          showDestinyEvent();
+        }
+      });
+    }
+
+    options.push(
+
+      {
+        label: p.pregnancy
+          ? "🤰 Ожидание ребёнка"
+          : "👶 Планирование семьи",
+
+        run: planFamily
+      },
+
+      {
+        label: p.married
+          ? "💔 Развестись"
+          : "💔 Расстаться",
+
+        run: () => act(
+
+          "Ваши отношения завершились.",
+
+          0,
+
+          {
+            happiness: -12,
+            stress: 7
+          },
+
+          () => {
+
+            p.partner = false;
+
+            p.married = false;
+
+            p.familyPartner = null;
+
+            p.relationship = 0;
+          }
+        )
+      }
+    );
+  }
+
+  modal(
+
+    "❤️ Отношения",
+
+    `
+      Друзей: ${p.friends}
+      <br>
+      Детей: ${p.children}
+
+      ${
+        p.familyPartner
+
+          ? `
+
+            <div class="world-info">
+
+              <h3>
+                ${escapeHtml(p.familyPartner.name)}
+              </h3>
+
+              Возраст:
+              ${ageText(p.familyPartner.age)}
+
+              <br>
+
+              ❤️ Отношения: ${p.relationship}%
+
+              <br>
+
+              🤝 Доверие:
+              ${p.familyPartner.trust}%
+
+              <br>
+
+              💍 Статус:
+              ${p.married ? "В браке" : "В отношениях"}
+
+              <br>
+
+              Вместе:
+              ${ageText(p.year - p.familyPartner.since)}
+
+            </div>
+
+          `
+
+          : ""
+      }
+    `,
+
+    options
+  );
+};
+
+/* ==========================================
+   НОВЫЕ КНОПКИ
+   ========================================== */
+
+document.querySelector(".action-grid")
+  .insertAdjacentHTML(
+
+    "beforeend",
+
+    `
+      <button onclick="medicalCard()">
+        <b>🩺</b>
+        Медкарта
+      </button>
+
+      <button onclick="addictionMenu()">
+        <b>💔</b>
+        Зависимости
+      </button>
+
+      <button onclick="prisonMenu()">
+        <b>⚖️</b>
+        Закон
+      </button>
+
+      <button onclick="childrenMenu()">
+        <b>👶</b>
+        Дети
+      </button>
+
+      <button onclick="appearanceMenu()">
+        <b>✨</b>
+        Внешность
+      </button>
+
+      <button onclick="destinyInfo()">
+        <b>🎲</b>
+        Судьба
+      </button>
+    `
+  );
+
+function appearanceMenu() {
+
+  ensureDestiny();
+
+  const p = player;
+
+  modal(
+
+    "✨ Внешность",
+
+    `
+      <div class="avatar">
+        ${avatar()}
+      </div>
+
+      <p>
+        Привлекательность:
+        ${p.attractiveness}%
+      </p>
+    `,
+
+    [
+
+      {
+        label: "🪞 Уход за собой",
+
+        run: () => act(
+          "Ты уделил время уходу за собой.",
+          0,
+          {
+            attractiveness: 2,
+            happiness: 3
+          }
+        )
+      },
+
+      {
+        label: "💇 Изменить причёску",
+
+        desc: localCash(30),
+
+        disabled: p.money < 30,
+
+        run: () => act(
+
+          "Ты изменил причёску.",
+
+          30,
+
+          {
+            attractiveness: 4,
+            happiness: 4
+          },
+
+          () => {
+
+            p.hair = pick([
+              "#241b18",
+              "#4b3024",
+              "#8e5b36",
+              "#d5aa68",
+              "#28252c"
+            ]);
+          }
+        )
+      },
+
+      {
+        label: "👕 Обновить гардероб",
+
+        desc: localCash(150),
+
+        disabled: p.money < 150,
+
+        run: () => act(
+
+          "Ты обновил свой гардероб.",
+
+          150,
+
+          {
+            attractiveness: 6,
+            happiness: 5
+          },
+
+          () => {
+
+            p.shirt = pick([
+              "#8b5cf6",
+              "#3b82f6",
+              "#14b8a6",
+              "#e879a4",
+              "#f97316"
+            ]);
+          }
+        )
+      }
+    ]
+  );
+}
+
+function destinyInfo() {
+
+  ensureDestiny();
+
+  const p = player;
+
+  modal(
+
+    "🎲 Твоя судьба",
+
+    `
+      <div class="world-info">
+
+        🎓 Образование:
+        ${escapeHtml(p.schoolPath)}
+
+        <br><br>
+
+        ✨ Привлекательность:
+        ${p.attractiveness}%
+
+        <br><br>
+
+        🦠 Заболеваний:
+        ${p.diseases.length}
+
+        <br><br>
+
+        💔 Зависимостей:
+        ${p.addictions.length}
+
+        <br><br>
+
+        ⚖️ Судимостей:
+        ${p.convictions}
+
+        <br><br>
+
+        🔒 Статус:
+        ${p.prisonYears > 0
+          ? "В заключении"
+          : "На свободе"}
+
+        <br><br>
+
+        👶 Детей:
+        ${p.children}
+
+        <br><br>
+
+        🤰 Ожидание ребёнка:
+        ${p.pregnancy ? "Да" : "Нет"}
+
+      </div>
+    `
+  );
+}
+
+/* ==========================================
+   ИНТЕГРАЦИЯ В СТАРУЮ ИГРУ
+   ========================================== */
+
+const destinyOldGenerateEvent = generateEvent;
+
+generateEvent = function() {
+
+  ensureDestiny();
+
+  processDestinyYear();
+
+  if (player.health <= 0) return;
+
+  const destinyEvent = selectDestinyEvent();
+
+  if (destinyEvent) {
+
+    player.destinyPending = destinyEvent;
+
+    return;
+  }
+
+  if (player.prisonYears > 0) return;
+
+  destinyOldGenerateEvent();
+
+  if (
+    player.schoolPath === "Без школьного образования" &&
+    [
+      "schoolFriend",
+      "olympiad",
+      "schoolPlay",
+      "reunion"
+    ].includes(player.pending)
+  ) {
+
+    player.pending = null;
+  }
+};
+
+const destinyOldNextYear = nextYear;
+
+nextYear = function() {
+
+  if (!player) return;
+
+  ensureDestiny();
+
+  if (
+    player.destinyPending &&
+    !player.dead
+  ) {
+
+    showDestinyEvent();
+
+    return;
+  }
+
+  destinyOldNextYear();
+
+  if (!player || player.dead) return;
+
+  if (player.health <= 0) {
+
+    die("Осложнения заболевания");
+
+    return;
+  }
+
+  if (player.destinyPending) {
+
+    save();
+
+    showDestinyEvent();
+  }
+};
+
+const destinyOldTime = canTimeRun;
+
+canTimeRun = function() {
+
+  return Boolean(
+    destinyOldTime() &&
+    !player?.destinyPending
+  );
+};
+
+const destinyOldRender = render;
+
+render = function() {
+
+  ensureDestiny();
+
+  destinyOldRender();
+
+  if (!player) return;
+
+  const p = player;
+
+  $("details").insertAdjacentHTML(
+
+    "beforeend",
+
+    `
+      <div class="detail">
+
+        <span class="muted">
+          📚 Путь
+        </span>
+
+        <span>
+          ${escapeHtml(p.schoolPath)}
+        </span>
+
+      </div>
+
+      <div class="detail">
+
+        <span class="muted">
+          🦠 Болезни
+        </span>
+
+        <span>
+          ${p.diseases.length}
+        </span>
+
+      </div>
+
+      <div class="detail">
+
+        <span class="muted">
+          💔 Зависимости
+        </span>
+
+        <span>
+          ${p.addictions.length}
+        </span>
+
+      </div>
+
+      ${
+        p.prisonYears > 0
+          ? `
+            <div class="detail">
+
+              <span class="bad">
+                🔒 Заключение
+              </span>
+
+              <span class="bad">
+                ${ageText(p.prisonYears)}
+              </span>
+
+            </div>
+          `
+          : ""
+      }
+
+      ${
+        p.pregnancy
+          ? `
+            <div class="detail">
+
+              <span class="special">
+                🤰 Ребёнок
+              </span>
+
+              <span>
+                ${p.pregnancy.dueYear} г.
+              </span>
+
+            </div>
+          `
+          : ""
+      }
+    `
+  );
+
+  if (p.prisonYears > 0 && !p.dead) {
+
+    const allowed = [
+
+      "prisonMenu()",
+
+      "medicalCard()",
+
+      "healthMenu()",
+
+      "addictionMenu()",
+
+      "biography()",
+
+      "destinyInfo()",
+
+      "showPassport()",
+
+      "showWorldHistory()",
+
+      "showCountryInfo()"
+    ];
+
+    document.querySelectorAll(
+      ".action-grid button"
+    ).forEach(button => {
+
+      const action =
+        button.getAttribute("onclick");
+
+      button.disabled =
+        !allowed.includes(action);
+    });
+  }
+};
+
+const destinyOldEducation = education;
+
+education = function() {
+
+  ensureDestiny();
+
+  if (
+    player.schoolPath === "Без школьного образования"
+  ) {
+
+    modal(
+
+      "📚 Возвращение к образованию",
+
+      "Ты можешь вернуться к учёбе и получить образование.",
+
+      [
+
+        {
+          label: "Начать обучение",
+
+          run: () => act(
+
+            "Ты решил продолжить образование.",
+
+            0,
+
+            {intellect: 5},
+
+            () => {
+
+              player.schoolPath =
+                player.age >= 18
+                  ? "Восстановленное образование"
+                  : "Обычная школа";
+            }
+          )
+        }
+      ]
+    );
+
+    return;
+  }
+
+  destinyOldEducation();
+};
+
+document.querySelector("footer").innerHTML = `
+
+  1 ИЗ 8 МИЛЛИАРДОВ · v0.3.0
+
+  <br>
+
+  🎲 СУДЬБА
+
+  <br>
+
+  <span id="saveStatus">
+    Автоматическое сохранение
+  </span>
+`;
+
+document.querySelector(
+  ".hero-subtitle"
+).innerHTML = `
+
+  Одна планета. Миллиарды судеб.
+
+  <br>
+
+  Не всё в жизни зависит от тебя.
+
+  <br><br>
+
+  <span style="color:#a78bfa;font-size:14px">
+
+    🎲 v0.3.0 — Судьба
+
+  </span>
+`;
+
+ensureDestiny();
+
+render();
+
+if (
+  player &&
+  !player.dead &&
+  player.destinyPending
+) {
+
+  showDestinyEvent();
+}
+
+console.log(
+  "🎲 Обновление Судьба v0.3.0 загружено"
+);
+
+</script>
+
+<script>
+/* ======================================================
+   1 ИЗ 8 МИЛЛИАРДОВ
+   v0.3.1 — ЖИЗНЕННЫЕ ОБСТОЯТЕЛЬСТВА
+   ====================================================== */
+
+const BALANCE_VERSION = "0.3.1";
+
+/* ======================================================
+   ПОДГОТОВКА СОХРАНЕНИЯ
+   ====================================================== */
+
+function balanceInit() {
+
+  if (!player) return;
+
+  ensureDestiny();
+
+  const p = player;
+
+  p.loans ??= [];
+  p.workExperience ??= 0;
+  p.jobYears ??= 0;
+  p.jobApplications ??= [];
+  p.offerYear ??= -1;
+  p.travelOfferYear ??= -1;
+  p.travelOffers ??= [];
+  p.jobOffers ??= [];
+  p.lastDecisionAge ??= -10;
+  p.professionalDegree ??= false;
+  p.training ??= null;
+  p.defaultCount ??= 0;
+  p.yearProcessedBalance ??= -1;
+  p.balanceVersion = BALANCE_VERSION;
+
+  if (p.schoolCompleted === undefined) {
+
+    p.schoolCompleted =
+      p.degree ||
+      p.studying > 0 ||
+      (
+        p.age >= 18 &&
+        p.schoolPath !== "Без школьного образования"
+      );
+  }
+
+  if (!p.job) {
+    p.jobYears = 0;
+  }
+}
+
+/* ======================================================
+   ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+   ====================================================== */
+
+function balanceShuffle(items) {
+
+  const result = [...items];
+
+  for (let i = result.length - 1; i > 0; i--) {
+
+    const j = random(0, i);
+
+    [result[i], result[j]] =
+      [result[j], result[i]];
+  }
+
+  return result;
+}
+
+function balanceRound(value) {
+
+  return Math.max(
+    1,
+    Math.round(value)
+  );
+}
+
+function balanceEducation() {
+
+  if (!player) return 0;
+
+  const p = player;
+
+  if (p.degree) return 3;
+
+  if (p.professionalDegree) return 2;
+
+  if (p.schoolCompleted) return 1;
+
+  return 0;
+}
+
+function educationName() {
+
+  const p = player;
+
+  if (!p) return "Нет";
+
+  if (p.degree) return "Высшее";
+
+  if (p.professionalDegree) {
+    return "Профессиональное";
+  }
+
+  if (p.schoolCompleted) {
+    return "Среднее";
+  }
+
+  if (p.age < 6) return "Дошкольник";
+
+  if (
+    p.age < 18 &&
+    p.schoolPath !== "Без школьного образования"
+  ) {
+    return "Учится в школе";
+  }
+
+  return "Без образования";
+}
+
+function totalBalanceDebt() {
+
+  if (!player) return 0;
+
+  return (player.loans || []).reduce(
+    (sum, loan) => sum + loan.balance,
+    0
+  );
+}
+
+function yearlyDebtPayments() {
+
+  if (!player) return 0;
+
+  return (player.loans || []).reduce(
+    (sum, loan) =>
+      sum + Math.min(
+        loan.payment,
+        Math.ceil(
+          loan.balance * (1 + loan.rate)
+        )
+      ),
+    0
+  );
+}
+
+function balanceDependents() {
+
+  return (player.kids || []).filter(
+    child => child.alive && child.age < 18
+  ).length;
+}
+
+function balanceExpenses() {
+
+  const p = player;
+
+  return (
+    (p.house ? 4500 : 8000) +
+    balanceDependents() * 1800 +
+    (p.car ? 1200 : 0)
+  );
+}
+
+function balanceIncome() {
+
+  const p = player;
+
+  return (
+    (p.job ? p.salary : 0) +
+    (p.age >= 65 ? 12000 : 0)
+  );
+}
+
+/* ======================================================
+   СНИЖЕНИЕ КОЛИЧЕСТВА СОБЫТИЙ
+   ====================================================== */
+
+const balanceQuietStories = [
+
+  {
+    min: 6,
+    max: 17,
+    text: "☀️ Ты хорошо провёл летние каникулы.",
+    effects: {happiness: 4}
+  },
+
+  {
+    min: 5,
+    max: 100,
+    text: "📖 Ты прочитал интересную книгу.",
+    effects: {intellect: 2}
+  },
+
+  {
+    min: 8,
+    max: 65,
+    text: "🎵 Ты открыл для себя новое музыкальное увлечение.",
+    effects: {happiness: 3}
+  },
+
+  {
+    min: 10,
+    max: 80,
+    text: "🌳 Прогулка на свежем воздухе помогла тебе отдохнуть.",
+    effects: {stress: -4}
+  },
+
+  {
+    min: 6,
+    max: 17,
+    text: "⚽ Ты провёл время за спортивными играми.",
+    effects: {strength: 3}
+  },
+
+  {
+    min: 18,
+    max: 90,
+    text: "🌅 Ты провёл спокойный и приятный день.",
+    effects: {happiness: 4}
+  },
+
+  {
+    min: 18,
+    max: 70,
+    text: "📚 Ты получил новые профессиональные знания.",
+    effects: {intellect: 3}
+  },
+
+  {
+    min: 12,
+    max: 90,
+    text: "🎨 Ты посвятил время творчеству.",
+    effects: {happiness: 3, stress: -3}
+  },
+
+  {
+    min: 18,
+    max: 80,
+    text: "🤝 Ты познакомился с интересными людьми.",
+    effects: {charisma: 3}
+  },
+
+  {
+    min: 60,
+    max: 115,
+    text: "📸 Ты вспоминал приятные моменты своей жизни.",
+    effects: {happiness: 4}
+  }
+];
+
+function quietStory() {
+
+  const p = player;
+
+  if (p.prisonYears > 0) return;
+
+  if (!chance(0.23)) return;
+
+  const available = balanceQuietStories.filter(
+    event =>
+      p.age >= event.min &&
+      p.age <= event.max
+  );
+
+  if (!available.length) return;
+
+  const story = pick(available);
+
+  change(story.effects);
+
+  log(story.text);
+}
+
+const previousBalanceSelectEvent =
+  selectDestinyEvent;
+
+selectDestinyEvent = function() {
+
+  balanceInit();
+
+  const p = player;
+
+  /*
+    Важные события никогда не блокируются
+    обычным периодом спокойствия.
+  */
+
+  if (p.familyNotice) {
+    return "familyNotice";
+  }
+
+  if (p.age === 6) {
+    return "school";
+  }
+
+  if (p.age === 18 && !p.prisonYears) {
+    return "adult";
+  }
+
+  /*
+    Убираем обязательные окна в 9 лет.
+  */
+
+  if (p.age === 9) {
+    return null;
+  }
+
+  /*
+    Не чаще одного случайного решения
+    примерно за три года.
+  */
+
+  if (p.age - p.lastDecisionAge < 3) {
+    return null;
+  }
+
+  const result = previousBalanceSelectEvent();
+
+  /*
+    Поиск вакансий теперь осуществляется
+    через новое меню работы.
+  */
+
+  if (
+    result === "work" ||
+    result === "friend"
+  ) {
+    return null;
+  }
+
+  /*
+    Незначительные болезни не требуют
+    подтверждения каждого события.
+  */
+
+  if (result === "disease") {
+
+    const disease = diseaseDatabase.find(
+      d => d.name === p.destinyDisease
+    );
+
+    if (
+      disease &&
+      disease.damage <= 6 &&
+      !disease.chronic
+    ) {
+
+      addDisease(disease);
+
+      return null;
+    }
+  }
+
+  /*
+    Снижаем частоту новых знакомств
+    и некоторых других развилок.
+  */
+
+  if (
+    result === "love" &&
+    !chance(0.65)
+  ) {
+    return null;
+  }
+
+  if (
+    result === "crime" &&
+    !chance(0.65)
+  ) {
+    return null;
+  }
+
+  return result;
+};
+
+generateEvent = function() {
+
+  balanceInit();
+
+  const p = player;
+
+  processDestinyYear();
+
+  if (p.health <= 0) return;
+
+  balanceProcessYear();
+
+  if (p.health <= 0) return;
+
+  const event = selectDestinyEvent();
+
+  if (event) {
+
+    p.destinyPending = event;
+
+    p.lastDecisionAge = p.age;
+
+    return;
+  }
+
+  quietStory();
+
+  if (p.prisonYears > 0) return;
+
+  if (p.age - p.lastDecisionAge < 4) {
+    return;
+  }
+
+  /*
+    Оставляем только наиболее существенные
+    события из старой базы.
+  */
+
+  if (!chance(0.09)) return;
+
+  const important = [
+
+    "olympiad",
+    "oldFriend",
+    "grant",
+    "unexpectedMoney",
+    "careerOpportunity",
+    "blogDeal"
+  ];
+
+  const available = events.filter(event =>
+
+    important.includes(event.id) &&
+
+    p.age >= event.min &&
+    p.age <= event.max &&
+
+    (!event.year || p.year >= event.year) &&
+
+    (!event.requires || p.flags[event.requires]) &&
+
+    (!event.job || p.job) &&
+
+    !p.flags["event_" + event.id] &&
+
+    !(
+      event.id === "olympiad" &&
+      p.schoolPath === "Без школьного образования"
+    )
+  );
+
+  if (!available.length) return;
+
+  const chosen = pick(available);
+
+  p.pending = chosen.id;
+
+  p.lastDecisionAge = p.age;
+};
+
+/* ======================================================
+   ОБРАЗОВАНИЕ
+   ====================================================== */
+
+function beginBalanceTraining(
+  type,
+  name,
+  years,
+  price
+) {
+
+  const p = player;
+
+  if (p.training || p.studying > 0) {
+
+    toast("Ты уже проходишь обучение.");
+
+    return;
+  }
+
+  act(
+
+    "🎓 Ты начал обучение: " + name + ".",
+
+    price,
+
+    {
+      stress: 5,
+      happiness: 4
+    },
+
+    () => {
+
+      p.training = {
+
+        type,
+        name,
+        remaining: years
+      };
+    }
+  );
+}
+
+education = function() {
+
+  balanceInit();
+
+  const p = player;
+
+  if (!requireAge(6)) return;
+
+  const choices = [];
+
+  if (p.training) {
+
+    choices.push({
+
+      label: "Продолжить текущее обучение",
+
+      desc:
+        "До окончания: " +
+        ageText(p.training.remaining),
+
+      run: () => {
+
+        toast("Обучение продолжается автоматически.");
+      }
+    });
+  }
+
+  if (
+
+    p.age >= 6 &&
+    p.age < 18 &&
+    p.schoolPath === "Без школьного образования"
+
+  ) {
+
+    choices.push({
+
+      label: "🎒 Вернуться в школу",
+
+      desc: "Бесплатно",
+
+      run: () => act(
+
+        "Ты вернулся к школьному обучению.",
+
+        0,
+
+        {intellect: 3},
+
+        () => {
+
+          p.schoolPath = "Обычная школа";
+        }
+      )
+    });
+  }
+
+  if (
+
+    p.age >= 18 &&
+    !p.training &&
+    !p.studying
+
+  ) {
+
+    if (
+      !p.schoolCompleted &&
+      p.age <= 35
+    ) {
+
+      choices.push({
+
+        label: "📚 Вечерняя школа",
+
+        desc:
+          "2 года · " +
+          localCash(400),
+
+        disabled: p.money < 400,
+
+        run: () => beginBalanceTraining(
+          "school",
+          "Вечерняя школа",
+          2,
+          400
+        )
+      });
+    }
+
+    if (
+
+      p.schoolCompleted &&
+      !p.professionalDegree &&
+      !p.degree &&
+      p.age <= 45
+
+    ) {
+
+      choices.push({
+
+        label: "🛠️ Профессиональное образование",
+
+        desc:
+          "2 года · " +
+          localCash(1400),
+
+        disabled: p.money < 1400,
+
+        run: () => beginBalanceTraining(
+          "professional",
+          "Профессиональное образование",
+          2,
+          1400
+        )
+      });
+    }
+
+    if (
+
+      p.schoolCompleted &&
+      !p.degree &&
+      p.age <= 40
+
+    ) {
+
+      choices.push({
+
+        label: "🎓 Университет",
+
+        desc:
+          "4 года · Интеллект 50+ · " +
+          localCash(2500),
+
+        disabled:
+          p.money < 2500 ||
+          p.intellect < 50,
+
+        run: () => beginBalanceTraining(
+          "university",
+          "Университет",
+          4,
+          2500
+        )
+      });
+    }
+  }
+
+  choices.push(
+
+    {
+      label: "📖 Самообразование",
+
+      desc: "Бесплатно · +3 интеллекта",
+
+      run: () => act(
+
+        "Ты посвятил время самообразованию.",
+
+        0,
+
+        {
+          intellect: 3,
+          stress: 2
+        }
+      )
+    },
+
+    {
+      label: "📝 Дополнительные занятия",
+
+      desc:
+        localCash(200) +
+        " · +5 интеллекта",
+
+      disabled: p.money < 200,
+
+      run: () => act(
+
+        "Ты посетил дополнительные занятия.",
+
+        200,
+
+        {
+          intellect: 5,
+          stress: 3
+        }
+      )
+    }
+  );
+
+  modal(
+
+    "🎓 Образование",
+
+    `
+      <div class="balance-summary">
+
+        Образование:
+        <b>${educationName()}</b>
+
+        <br><br>
+
+        Возраст:
+        <b>${ageText(p.age)}</b>
+
+        <br><br>
+
+        Интеллект:
+        <b>${p.intellect}%</b>
+
+        ${
+          p.training
+            ? `
+              <br><br>
+
+              Обучение:
+              ${escapeHtml(p.training.name)}
+
+              <br>
+
+              Осталось:
+              ${ageText(p.training.remaining)}
+            `
+            : ""
+        }
+
+        ${
+          p.studying
+            ? `
+              <br><br>
+              Университет:
+              осталось ${ageText(p.studying)}
+            `
+            : ""
+        }
+
+      </div>
+
+      <small>
+        Доступность образовательных программ
+        зависит от возраста и предыдущего образования.
+      </small>
+    `,
+
+    choices
+  );
+};
+
+adulthoodDecision = function() {
+
+  balanceInit();
+
+  const p = player;
+
+  p.schoolCompleted =
+    p.schoolPath !== "Без школьного образования";
+
+  const options = [];
+
+  if (p.schoolCompleted) {
+
+    options.push(
+
+      {
+        label: "🎓 Поступить в университет",
+
+        desc: "4 года · " + localCash(2500),
+
+        disabled:
+          p.intellect < 50 ||
+          p.money < 2500,
+
+        run: () => {
+
+          p.money -= 2500;
+
+          p.training = {
+
+            type: "university",
+            name: "Университет",
+            remaining: 4
+          };
+
+          log(
+            "🎓 Ты поступил в университет.",
+            "special"
+          );
+        }
+      },
+
+      {
+        label: "🛠️ Получить профессию",
+
+        desc: "2 года · " + localCash(1400),
+
+        disabled: p.money < 1400,
+
+        run: () => {
+
+          p.money -= 1400;
+
+          p.training = {
+
+            type: "professional",
+            name: "Профессиональное образование",
+            remaining: 2
+          };
+
+          log(
+            "🛠️ Ты начал профессиональное обучение.",
+            "good"
+          );
+        }
+      }
+    );
+
+  } else {
+
+    options.push({
+
+      label: "📚 Наверстать школьное образование",
+
+      desc: "2 года · " + localCash(400),
+
+      disabled: p.money < 400,
+
+      run: () => {
+
+        p.money -= 400;
+
+        p.training = {
+
+          type: "school",
+          name: "Вечерняя школа",
+          remaining: 2
+        };
+
+        log(
+          "📚 Ты начал обучение в вечерней школе.",
+          "good"
+        );
+      }
+    });
+  }
+
+  options.push(
+
+    {
+      label: "💼 Начать искать работу",
+
+      desc: "Посмотреть подходящие вакансии",
+
+      run: () => {
+
+        log(
+          "💼 Ты решил начать самостоятельную трудовую жизнь."
+        );
+
+        career();
+      }
+    },
+
+    {
+      label: "🧭 Пока не определяться",
+
+      run: () => {
+
+        log(
+          "Ты решил пока не торопиться с выбором."
+        );
+      }
+    }
+  );
+
+  destinyChoice(
+
+    "🎂 Совершеннолетие",
+
+    `
+      Тебе исполнилось 18 лет.
+
+      <br><br>
+
+      ${
+        p.schoolCompleted
+
+          ? "Школьное образование получено. Какой путь ты выберешь?"
+
+          : "У тебя пока нет школьного образования. Найти хорошую работу будет непросто."
+      }
+    `,
+
+    options
+  );
+};
+
+/* ======================================================
+   НОВЫЙ РЫНОК ТРУДА
+   ====================================================== */
+
+const balanceJobs = [
+
+  // Без образования
+
+  ["🧹", "Дворник", 0, 9200, 0, 10, 16, 1900],
+
+  ["🌾", "Рабочий на ферме", 0, 9600, 0, 20, 16, 1900],
+
+  ["📦", "Подсобный рабочий", 0, 10000, 0, 25, 16, 1900],
+
+  ["🧽", "Уборщик", 0, 9400, 0, 10, 16, 1900],
+
+  ["🧱", "Разнорабочий", 0, 11000, 0, 35, 18, 1900],
+
+  ["🍽️", "Мойщик посуды", 0, 9800, 0, 10, 16, 1900],
+
+  // Среднее образование
+
+  ["🛒", "Кассир", 1, 15500, 25, 0, 18, 1900],
+
+  ["📦", "Курьер", 1, 16500, 25, 15, 16, 1900],
+
+  ["🏪", "Продавец", 1, 17500, 30, 0, 18, 1900],
+
+  ["🍽️", "Официант", 1, 18500, 25, 10, 18, 1900],
+
+  ["🚚", "Работник склада", 1, 19000, 20, 30, 18, 1900],
+
+  ["☎️", "Оператор", 1, 20000, 35, 0, 18, 1960],
+
+  ["🗂️", "Администратор", 1, 22000, 40, 0, 18, 1900],
+
+  ["🚗", "Водитель", 1, 21000, 30, 0, 18, 1920],
+
+  // Профессиональное образование
+
+  ["🔧", "Механик", 2, 32000, 40, 15, 18, 1900],
+
+  ["⚡", "Электрик", 2, 35000, 45, 10, 18, 1900],
+
+  ["🍳", "Повар", 2, 30000, 35, 10, 18, 1900],
+
+  ["🔨", "Сварщик", 2, 36000, 40, 25, 18, 1900],
+
+  ["🛠️", "Техник", 2, 37000, 45, 10, 18, 1900],
+
+  ["💇", "Парикмахер", 2, 28000, 35, 0, 18, 1900],
+
+  ["🚿", "Сантехник", 2, 33000, 35, 15, 18, 1900],
+
+  // Высшее образование
+
+  ["📐", "Инженер", 3, 58000, 55, 0, 21, 1900],
+
+  ["💻", "Программист", 3, 75000, 65, 0, 21, 1950],
+
+  ["⚖️", "Юрист", 3, 70000, 70, 0, 21, 1900],
+
+  ["📊", "Экономист", 3, 61000, 60, 0, 21, 1900],
+
+  ["📚", "Учитель", 3, 42000, 50, 0, 21, 1900],
+
+  ["🏗️", "Архитектор", 3, 66000, 65, 0, 21, 1900],
+
+  ["🩺", "Врач", 3, 85000, 75, 0, 24, 1900],
+
+  ["🔬", "Научный сотрудник", 3, 80000, 85, 0, 23, 1900]
+
+].map(([icon, name, level, salary, iq, strength, age, year]) => ({
+
+  icon,
+  name,
+  level,
+  salary,
+  iq,
+  strength,
+  age,
+  year
+}));
+
+function availableBalanceJobs() {
+
+  balanceInit();
+
+  const p = player;
+
+  if (p.offerYear === p.year) {
+
+    return p.jobOffers;
+  }
+
+  p.offerYear = p.year;
+  p.jobApplications = [];
+
+  const level = balanceEducation();
+
+  const eligible = balanceJobs.filter(job =>
+
+    job.level <= level &&
+    job.age <= p.age &&
+    job.year <= p.year &&
+    job.iq <= p.intellect &&
+    job.strength <= p.strength &&
+    job.name !== p.job
+  );
+
+  const bestOptions = eligible.filter(
+    job => job.level === level
+  );
+
+  const lowerOptions = eligible.filter(
+    job => job.level < level
+  );
+
+  let selected = balanceShuffle(
+    bestOptions
+  ).slice(0, 2);
+
+  if (selected.length < 2) {
+
+    selected.push(
+      ...balanceShuffle(lowerOptions)
+        .slice(0, 2 - selected.length)
+    );
+  }
+
+  if (level >= 2 && chance(0.5)) {
+
+    const remaining = eligible.filter(
+      job => !selected.includes(job)
+    );
+
+    if (remaining.length) {
+
+      selected.push(pick(remaining));
+    }
+  }
+
+  if (
+    level === 0 &&
+    chance(0.15)
+  ) {
+
+    selected = selected.slice(0, 1);
+  }
+
+  const country = getPlayerCountry();
+
+  /*
+    Низкооплачиваемая работа приносит
+    немного меньше или немного больше
+    базовых расходов персонажа.
+  */
+
+  const factor =
+    0.65 +
+    (country?.economy || 50) / 180;
+
+  p.jobOffers = selected.map(job => {
+
+    const experienceBonus =
+      1 + Math.min(0.35, p.workExperience * 0.012);
+
+    const salary = Math.round(
+
+      job.salary *
+      factor *
+      (random(90, 115) / 100) *
+      experienceBonus
+
+    );
+
+    const probability = clamp(
+
+      Math.round(
+
+        34 +
+        p.charisma * 0.22 +
+        p.intellect * 0.12 +
+        Math.min(18, p.workExperience * 2) +
+        (job.level < level ? 12 : 0) -
+        Math.min(30, p.convictions * 12)
+
+      )
+    );
+
+    return {
+
+      ...job,
+
+      salary,
+
+      probability: Math.max(
+        10,
+        Math.min(95, probability)
+      )
+    };
+  });
+
+  save();
+
+  return p.jobOffers;
+}
+
+function applyBalanceJob(job) {
+
+  const p = player;
+
+  if (p.jobApplications.includes(job.name)) {
+
+    toast("Ты уже откликался на эту вакансию.");
+
+    return;
+  }
+
+  if (p.actions <= 0) {
+
+    toast("Действия закончились.");
+
+    return;
+  }
+
+  p.actions--;
+
+  p.jobApplications.push(job.name);
+
+  if (chance(job.probability / 100)) {
+
+    p.job = job.name;
+
+    p.salary = job.salary;
+
+    p.jobLevel = 1;
+
+    p.jobYears = 0;
+
+    change({
+
+      happiness: 8,
+
+      stress: 4
+    });
+
+    log(
+
+      "💼 Тебя приняли на работу: " +
+      job.name + ".",
+
+      "good"
+    );
+
+    toast("🎉 Тебя приняли на работу!");
+
+  } else {
+
+    change({
+
+      happiness: -3,
+
+      stress: 3
+    });
+
+    log(
+
+      "📄 Работодатель отказал: " +
+      job.name + ".",
+
+      "bad"
+    );
+
+    toast("Работодатель выбрал другого кандидата.");
+  }
+
+  destinyCommit();
+}
+
+career = function() {
+
+  balanceInit();
+
+  const p = player;
+
+  if (!requireAge(16)) return;
+
+  if (p.prisonYears > 0) {
+
+    prisonMenu();
+
+    return;
+  }
+
+  const vacancies = availableBalanceJobs();
+
+  const options = [];
+
+  if (p.job) {
+
+    options.push(
+
+      {
+        label: "📈 Обсудить повышение",
+
+        desc:
+          "Стаж на текущей работе: " +
+          ageText(p.jobYears),
+
+        disabled:
+          p.jobYears < 2 ||
+          p.jobLevel >= 8 ||
+          p.requestPromotionYear === p.year,
+
+        run: () => act(
+
+          "Ты обсудил повышение с руководителем.",
+
+          0,
+
+          {stress: 5},
+
+          () => {
+
+            p.requestPromotionYear = p.year;
+
+            if (chance(
+
+              Math.min(
+                0.8,
+                0.15 +
+                p.charisma / 300 +
+                p.jobYears / 50
+              )
+
+            )) {
+
+              promote();
+
+            } else {
+
+              log(
+                "Руководитель пока отказал в повышении."
+              );
+            }
+          }
+        )
+      },
+
+      {
+        label: "🚪 Уволиться",
+
+        run: () => act(
+
+          "Ты уволился с работы.",
+
+          0,
+
+          {stress: -10},
+
+          () => {
+
+            p.job = null;
+            p.salary = 0;
+            p.jobYears = 0;
+            p.jobLevel = 0;
+          }
+        )
+      }
+    );
+  }
+
+  vacancies.forEach(job => {
+
+    const applied =
+      p.jobApplications.includes(job.name);
+
+    options.push({
+
+      label:
+
+        job.icon +
+        " " +
+        job.name +
+        (applied ? " · Отклик отправлен" : ""),
+
+      desc:
+
+        localCash(job.salary / 12) +
+        " в месяц · Шанс: " +
+        job.probability +
+        "%",
+
+      disabled:
+
+        applied ||
+        p.actions <= 0 ||
+        p.job === job.name,
+
+      run: () => applyBalanceJob(job)
+    });
+  });
+
+  modal(
+
+    "💼 Рынок труда",
+
+    `
+      <div class="balance-summary">
+
+        🎓 ${educationName()}
+
+        <br><br>
+
+        Опыт работы:
+        ${ageText(p.workExperience)}
+
+        <br><br>
+
+        Текущая работа:
+        <b>${escapeHtml(p.job || "Безработный")}</b>
+
+        ${
+          p.job
+            ? `
+              <br><br>
+              Зарплата:
+              ${localCash(p.salary / 12)}
+              в месяц
+            `
+            : ""
+        }
+
+        ${
+          p.convictions > 0
+            ? `
+              <br><br>
+              <span class="bad">
+                Судимость затрудняет трудоустройство.
+              </span>
+            `
+            : ""
+        }
+
+      </div>
+
+      <p>
+        Подходящих вакансий:
+        <b>${vacancies.length}</b>
+      </p>
+
+      <small>
+        Предложения обновятся в ${p.year + 1} году.
+        Отклик не гарантирует трудоустройство.
+      </small>
+    `,
+
+    options
+  );
+};
+
+/* ======================================================
+   ПУТЕШЕСТВИЯ
+   ====================================================== */
+
+travel = function() {
+
+  balanceInit();
+
+  if (!requireAge(18)) return;
+
+  const p = player;
+
+  if (p.prisonYears > 0) return;
+
+  if (p.travelOfferYear !== p.year) {
+
+    const destinations = world.filter(
+      country => country.code !== p.worldCode
+    );
+
+    const priced = destinations.map(country => {
+
+      const price = Math.round(
+
+        (250 + country.economy * 17) *
+        random(80, 130) / 100
+
+      );
+
+      return {
+
+        code: country.code,
+        name: country.name,
+        flag: country.flag,
+        price
+      };
+    });
+
+    const affordable = priced.filter(
+      offer => offer.price <= p.money
+    );
+
+    let selected = balanceShuffle(
+      affordable
+    ).slice(0, 2);
+
+    const remaining = priced.filter(
+      offer => !selected.includes(offer)
+    );
+
+    const quantity = random(2, 3);
+
+    selected.push(
+
+      ...balanceShuffle(remaining)
+        .slice(0, quantity - selected.length)
+    );
+
+    p.travelOffers = selected;
+    p.travelOfferYear = p.year;
+
+    save();
+  }
+
+  const offers = p.travelOffers;
+
+  modal(
+
+    "✈️ Туристическое агентство",
+
+    `
+      <div class="balance-summary">
+
+        Баланс:
+        <b>${localCash(p.money)}</b>
+
+        <br><br>
+
+        Посещено стран:
+        <b>${p.visited.length}</b>
+
+      </div>
+
+      <p>
+        Предложения на ${p.year} год
+      </p>
+
+      <small>
+        Новые направления появятся
+        через год.
+      </small>
+    `,
+
+    offers.map(offer => ({
+
+      label:
+
+        offer.flag +
+        " " +
+        offer.name +
+        (offer.used ? " ✓" : ""),
+
+      desc:
+
+        "Стоимость: " +
+        localCash(offer.price),
+
+      disabled:
+
+        p.money < offer.price ||
+        p.actions <= 0 ||
+        offer.used,
+
+      run: () => act(
+
+        "✈️ Ты посетил страну: " +
+        offer.name + ".",
+
+        offer.price,
+
+        {
+
+          happiness: 16,
+          stress: -15,
+          intellect: 2
+        },
+
+        () => {
+
+          offer.used = true;
+
+          if (!p.visited.includes(offer.name)) {
+
+            p.visited.push(offer.name);
+          }
+        }
+      )
+    }))
+  );
+};
+
+/* ======================================================
+   КРЕДИТЫ
+   ====================================================== */
+
+function yearlyLoanPayment(
+  principal,
+  rate,
+  years
+) {
+
+  if (principal <= 0) return 0;
+
+  if (!rate) {
+
+    return Math.ceil(principal / years);
+  }
+
+  return Math.ceil(
+
+    principal *
+    rate /
+    (1 - Math.pow(1 + rate, -years))
+
+  );
+}
+
+function availableCreditPayment(
+  futureHouse = false,
+  futureCar = false
+) {
+
+  const p = player;
+
+  let expenses = balanceExpenses();
+
+  if (futureHouse && !p.house) {
+    expenses -= 3500;
+  }
+
+  if (futureCar && !p.car) {
+    expenses += 1200;
+  }
+
+  const income = balanceIncome();
+
+  return Math.max(
+
+    0,
+
+    Math.min(
+
+      income * 0.38,
+      income - expenses
+
+    ) - yearlyDebtPayments()
+  );
+}
+
+function maxCredit(
+  rate,
+  years,
+  futureHouse = false,
+  futureCar = false
+) {
+
+  const payment = availableCreditPayment(
+    futureHouse,
+    futureCar
+  );
+
+  if (payment <= 0) return 0;
+
+  return Math.max(
+
+    0,
+
+    Math.floor(
+
+      payment *
+      (1 - Math.pow(1 + rate, -years)) /
+      rate
+    )
+  );
+}
+
+function addBalanceLoan(
+  type,
+  name,
+  principal,
+  rate,
+  years
+) {
+
+  if (principal <= 0) return;
+
+  player.loans.push({
+
+    type,
+    name,
+
+    original: principal,
+
+    balance: principal,
+
+    rate,
+
+    years,
+
+    payment: yearlyLoanPayment(
+      principal,
+      rate,
+      years
+    ),
+
+    missed: 0,
+
+    started: player.year
+  });
+
+  log(
+
+    "🏦 Оформлен кредит: " +
+    name + ". " +
+    localCash(principal) + "."
+  );
+}
+
+function processLoanYear() {
+
+  const p = player;
+
+  for (
+    let i = p.loans.length - 1;
+    i >= 0;
+    i--
+  ) {
+
+    const loan = p.loans[i];
+
+    if (loan.started >= p.year) continue;
+
+    const interest = Math.ceil(
+      loan.balance * loan.rate
+    );
+
+    loan.balance += interest;
+
+    const due = Math.min(
+      loan.balance,
+      loan.payment
+    );
+
+    const paid = Math.min(
+      due,
+      p.money
+    );
+
+    p.money -= paid;
+
+    loan.balance -= paid;
+
+    if (paid < due) {
+
+      loan.missed++;
+
+      change({
+
+        stress: 12,
+        happiness: -5
+      });
+
+      log(
+
+        "⚠️ Просрочка платежа: " +
+        loan.name +
+        ". Осталось долга: " +
+        localCash(loan.balance) + ".",
+
+        "bad"
+      );
+
+    } else {
+
+      loan.missed = 0;
+
+      loan.years = Math.max(
+        0,
+        loan.years - 1
+      );
+
+      log(
+
+        "🏦 Платёж по кредиту: " +
+        localCash(paid) + "."
+      );
+    }
+
+    if (loan.balance <= 0) {
+
+      p.loans.splice(i, 1);
+
+      log(
+
+        "🎉 Кредит полностью погашен: " +
+        loan.name + ".",
+
+        "special"
+      );
+
+      change({
+
+        stress: -12,
+        happiness: 8
+      });
+
+      continue;
+    }
+
+    if (
+
+      loan.missed >= 3 &&
+
+      (
+        loan.type === "house" ||
+        loan.type === "car"
+      )
+
+    ) {
+
+      const isHouse = loan.type === "house";
+
+      const value = Math.round(
+
+        (
+          isHouse
+            ? p.houseValue
+            : p.carValue
+        ) * 0.75
+      );
+
+      if (isHouse) {
+
+        p.house = null;
+        p.houseValue = 0;
+
+      } else {
+
+        p.car = null;
+        p.carValue = 0;
+      }
+
+      p.defaultCount++;
+
+      loan.balance -= value;
+
+      if (loan.balance <= 0) {
+
+        p.money += Math.abs(loan.balance);
+
+        p.loans.splice(i, 1);
+
+      } else {
+
+        loan.type = "unsecured";
+
+        loan.name = "Остаток задолженности";
+
+        loan.missed = 0;
+      }
+
+      change({
+
+        happiness: -18,
+        stress: 18
+      });
+
+      log(
+
+        "⚠️ Из-за длительных просрочек банк продал залоговое имущество.",
+
+        "bad"
+      );
+    }
+  }
+}
+
+function bankMenu() {
+
+  balanceInit();
+
+  if (!requireAge(18)) return;
+
+  const p = player;
+
+  const choices = [];
+
+  p.loans.forEach((loan, index) => {
+
+    choices.push({
+
+      label:
+
+        "💳 Погасить: " +
+        loan.name,
+
+      desc:
+
+        localCash(loan.balance),
+
+      disabled:
+
+        p.money < loan.balance ||
+        p.actions <= 0,
+
+      run: () => act(
+
+        "Кредит досрочно погашен.",
+
+        loan.balance,
+
+        {
+          happiness: 8,
+          stress: -10
+        },
+
+        () => {
+
+          p.loans.splice(index, 1);
+        }
+      )
+    });
+  });
+
+  const existingConsumer = p.loans.some(
+    loan =>
+      loan.type === "consumer" ||
+      loan.type === "unsecured"
+  );
+
+  const rate = 0.14;
+
+  const maximum = Math.floor(
+    maxCredit(rate, 5) * 0.95
+  );
+
+  const limit = Math.min(
+
+    maximum,
+
+    Math.floor(
+      balanceIncome() * 0.6
+    )
+  );
+
+  if (
+
+    !existingConsumer &&
+    limit >= 500 &&
+    p.prisonYears === 0 &&
+    p.loans.length < 3 &&
+    !p.loans.some(loan => loan.missed > 0)
+
+  ) {
+
+    const amounts = [
+
+      Math.round(limit * 0.4),
+
+      Math.round(limit * 0.8)
+    ];
+
+    amounts.forEach(amount => {
+
+      const payment = yearlyLoanPayment(
+        amount,
+        rate,
+        5
+      );
+
+      choices.push({
+
+        label:
+
+          "🏦 Взять " +
+          localCash(amount),
+
+        desc:
+
+          "14% годовых · 5 лет · " +
+          localCash(payment) +
+          " ежегодно",
+
+        disabled: p.actions <= 0,
+
+        run: () => act(
+
+          "Получен потребительский кредит.",
+
+          0,
+
+          {money: amount},
+
+          () => {
+
+            addBalanceLoan(
+
+              "consumer",
+
+              "Потребительский кредит",
+
+              amount,
+
+              rate,
+
+              5
+            );
+          }
+        )
+      });
+    });
+  }
+
+  modal(
+
+    "🏦 Банк",
+
+    `
+      <div class="balance-summary">
+
+        💰 Баланс:
+        <b>${localCash(p.money)}</b>
+
+        <br><br>
+
+        💳 Общий долг:
+        <b>${localCash(totalBalanceDebt())}</b>
+
+        <br><br>
+
+        Платежи за год:
+        <b>${localCash(yearlyDebtPayments())}</b>
+
+      </div>
+
+      ${
+
+        p.loans.length
+
+          ? p.loans.map(loan => `
+
+            <div class="balance-summary">
+
+              <h3>
+                ${escapeHtml(loan.name)}
+              </h3>
+
+              Остаток:
+              ${localCash(loan.balance)}
+
+              <br><br>
+
+              Ставка:
+              ${(loan.rate * 100).toFixed(0)}%
+
+              <br>
+
+              Осталось платежей:
+              ${loan.years}
+
+              <br>
+
+              Платёж за год:
+              ${localCash(loan.payment)}
+
+              <br>
+
+              Просрочек подряд:
+              ${loan.missed}
+
+            </div>
+
+          `).join("")
+
+          : "<p>У тебя нет долгов.</p>"
+      }
+
+      ${
+        limit < 500
+          ? `
+            <small>
+              Дохода недостаточно
+              для нового кредита.
+            </small>
+          `
+          : ""
+      }
+
+      <p class="muted">
+        Проценты и платежи рассчитываются
+        один раз в игровой год.
+      </p>
+    `,
+
+    choices
+  );
+}
+
+/* ======================================================
+   ЖИЛЬЁ И МАШИНЫ
+   ====================================================== */
+
+function balancePropertyOffers(type) {
+
+  const p = player;
+
+  const house = type === "house";
+
+  const country = getPlayerCountry();
+
+  const factor = 0.65 +
+    (country?.economy || 50) / 180;
+
+  const minimum = house
+    ? Math.round(14000 * factor)
+    : Math.round(2500 * factor);
+
+  const availableCash = Math.floor(
+    p.money * 0.85
+  );
+
+  const firstYears = house ? 15 : 3;
+  const secondYears = house ? 25 : 5;
+
+  const rate = house ? 0.08 : 0.11;
+
+  const canBorrow =
+
+    p.loans.length < 3 &&
+
+    !p.loans.some(loan => loan.missed > 0) &&
+
+    !p.loans.some(loan => loan.type === type);
+
+  function offer(multiplier, years, premium) {
+
+    const credit = canBorrow
+      ? maxCredit(
+          rate,
+          years,
+          house,
+          !house
+        )
+      : 0;
+
+    const budget = availableCash + credit;
+
+    const price = Math.max(
+
+      minimum,
+
+      Math.round(
+        budget * multiplier / 100
+      ) * 100
+    );
+
+    const down = Math.min(
+      price,
+      availableCash
+    );
+
+    const principal = Math.max(
+      0,
+      price - down
+    );
+
+    const payment = yearlyLoanPayment(
+      principal,
+      rate,
+      years
+    );
+
+    const affordable =
+
+      principal === 0 ||
+
+      (
+        canBorrow &&
+        down >= price * 0.1 &&
+        principal <= credit &&
+        payment <= availableCreditPayment(
+          house,
+          !house
+        )
+      );
+
+    let name;
+
+    if (house) {
+
+      const value = price / factor;
+
+      name =
+
+        value < 25000
+          ? "Комната в общежитии"
+
+          : value < 50000
+          ? "Небольшая квартира"
+
+          : value < 95000
+          ? "Двухкомнатная квартира"
+
+          : value < 180000
+          ? "Семейный дом"
+
+          : value < 350000
+          ? "Загородный коттедж"
+
+          : value < 900000
+          ? "Роскошная вилла"
+
+          : "Большой особняк";
+
+    } else {
+
+      const value = price / factor;
+
+      name =
+
+        value < 7000
+          ? "Подержанный автомобиль"
+
+          : value < 18000
+          ? "Компактный автомобиль"
+
+          : value < 38000
+          ? "Семейный автомобиль"
+
+          : value < 75000
+          ? "Автомобиль бизнес-класса"
+
+          : "Премиальный автомобиль";
+    }
+
+    return {
+
+      name,
+
+      price,
+
+      down,
+
+      principal,
+
+      payment,
+
+      rate,
+
+      years,
+
+      premium,
+
+      affordable
+    };
+  }
+
+  const first = offer(
+    0.55,
+    firstYears,
+    false
+  );
+
+  const second = offer(
+    0.88,
+    secondYears,
+    true
+  );
+
+  if (first.price === second.price) {
+
+    return [first];
+  }
+
+  return [first, second];
+}
+
+function purchaseBalanceProperty(
+  offer,
+  type
+) {
+
+  const p = player;
+
+  const house = type === "house";
+
+  if (!offer.affordable) return;
+
+  if (
+    (house && p.house) ||
+    (!house && p.car)
+  ) return;
+
+  act(
+
+    (house ? "🏠" : "🚗") +
+    " Куплено: " +
+    offer.name + ".",
+
+    offer.down,
+
+    {
+
+      happiness: house ? 18 : 12,
+
+      stress: offer.principal > 0 ? 6 : 0
+    },
+
+    () => {
+
+      if (house) {
+
+        p.house = offer.name;
+
+        p.houseValue = offer.price;
+
+      } else {
+
+        p.car = offer.name;
+
+        p.carValue = offer.price;
+      }
+
+      if (offer.principal > 0) {
+
+        addBalanceLoan(
+
+          type,
+
+          house
+            ? "Ипотека"
+            : "Автокредит",
+
+          offer.principal,
+
+          offer.rate,
+
+          offer.years
+        );
+      }
+    }
+  );
+}
+
+function sellBalanceProperty(type) {
+
+  const p = player;
+
+  const house = type === "house";
+
+  const value = Math.round(
+
+    (house ? p.houseValue : p.carValue) *
+    (house ? 0.9 : 0.7)
+  );
+
+  const index = p.loans.findIndex(
+    loan => loan.type === type
+  );
+
+  const debt = index >= 0
+    ? p.loans[index].balance
+    : 0;
+
+  const result = value - debt;
+
+  if (p.money + result < 0) {
+
+    toast(
+      "Выручки недостаточно для погашения кредита."
+    );
+
+    return;
+  }
+
+  act(
+
+    "Имущество продано.",
+
+    Math.max(0, -result),
+
+    {
+      money: Math.max(0, result)
+    },
+
+    () => {
+
+      if (index >= 0) {
+
+        p.loans.splice(index, 1);
+      }
+
+      if (house) {
+
+        p.house = null;
+        p.houseValue = 0;
+
+      } else {
+
+        p.car = null;
+        p.carValue = 0;
+      }
+    }
+  );
+}
+
+function propertyMarket(type) {
+
+  balanceInit();
+
+  const p = player;
+
+  const house = type === "house";
+
+  const owned = house
+    ? p.house
+    : p.car;
+
+  if (owned) {
+
+    const price = Math.round(
+
+      (house ? p.houseValue : p.carValue) *
+      (house ? 0.9 : 0.7)
+    );
+
+    const debt = p.loans.find(
+      loan => loan.type === type
+    )?.balance || 0;
+
+    modal(
+
+      house
+        ? "🏠 Моё жильё"
+        : "🚗 Мой автомобиль",
+
+      `
+        <div class="balance-summary">
+
+          <h3>${escapeHtml(owned)}</h3>
+
+          Цена продажи:
+          ${localCash(price)}
+
+          <br><br>
+
+          Остаток кредита:
+          ${localCash(debt)}
+
+          <br><br>
+
+          После погашения:
+          ${localCash(price - debt)}
+
+        </div>
+      `,
+
+      [{
+
+        label: "Продать имущество",
+
+        disabled:
+          p.money + price < debt ||
+          p.actions <= 0,
+
+        run: () => sellBalanceProperty(type)
+      }]
+    );
+
+    return;
+  }
+
+  const offers = balancePropertyOffers(type);
+
+  modal(
+
+    house
+      ? "🏠 Рынок недвижимости"
+      : "🚗 Автосалон",
+
+    `
+      <div class="balance-summary">
+
+        Накопления:
+        <b>${localCash(p.money)}</b>
+
+        <br><br>
+
+        Регулярный доход в месяц:
+        <b>${localCash(balanceIncome() / 12)}</b>
+
+      </div>
+
+      ${offers.map((offer, i) => `
+
+        <div class="balance-summary">
+
+          <h3>
+
+            ${i + 1}.
+            ${escapeHtml(offer.name)}
+
+          </h3>
+
+          Стоимость:
+          <b>${localCash(offer.price)}</b>
+
+          <br><br>
+
+          ${
+            offer.principal > 0
+
+              ? `
+                Первый взнос:
+                ${localCash(offer.down)}
+
+                <br>
+
+                Кредит:
+                ${localCash(offer.principal)}
+
+                <br>
+
+                Ставка:
+                ${(offer.rate * 100).toFixed(0)}%
+
+                <br>
+
+                Срок:
+                ${ageText(offer.years)}
+
+                <br>
+
+                Платёж в год:
+                ${localCash(offer.payment)}
+
+                <br>
+
+                В среднем за месяц:
+                ${localCash(offer.payment / 12)}
+              `
+
+              : `
+                <span class="good">
+                  Покупка без кредита
+                </span>
+              `
+          }
+
+          <br><br>
+
+          <span
+            class="${offer.affordable ? "good" : "bad"}">
+
+            ${
+              offer.affordable
+                ? "✓ Доступно"
+                : "Недостаточно накоплений или дохода"
+            }
+
+          </span>
+
+        </div>
+
+      `).join("")}
+    `,
+
+    offers.map((offer, index) => ({
+
+      label:
+
+        "Вариант " +
+        (index + 1) +
+        ": " +
+        (
+          offer.principal > 0
+            ? "Оформить кредит"
+            : "Купить"
+        ),
+
+      disabled:
+
+        !offer.affordable ||
+        p.actions <= 0,
+
+      run: () => purchaseBalanceProperty(
+        offer,
+        type
+      )
+    }))
+  );
+}
+
+property = function() {
+
+  balanceInit();
+
+  if (!requireAge(18)) return;
+
+  if (player.prisonYears > 0) return;
+
+  modal(
+
+    "🏠 Имущество",
+
+    `
+      <div class="balance-summary">
+
+        💰 ${localCash(player.money)}
+
+        <br><br>
+
+        🏠 ${escapeHtml(player.house || "Нет жилья")}
+
+        <br><br>
+
+        🚗 ${escapeHtml(player.car || "Нет автомобиля")}
+
+      </div>
+    `,
+
+    [
+
+      {
+        label: player.house
+          ? "🏠 Моё жильё"
+          : "🏠 Купить жильё",
+
+        run: () => propertyMarket("house")
+      },
+
+      {
+        label: player.car
+          ? "🚗 Мой автомобиль"
+          : "🚗 Купить автомобиль",
+
+        run: () => propertyMarket("car")
+      },
+
+      {
+        label: "🏦 Банк и кредиты",
+
+        run: bankMenu
+      }
+    ]
+  );
+};
+
+/* ======================================================
+   ЕЖЕГОДНЫЕ ИЗМЕНЕНИЯ
+   ====================================================== */
+
+function balanceProcessYear() {
+
+  const p = player;
+
+  if (p.yearProcessedBalance === p.year) {
+    return;
+  }
+
+  p.yearProcessedBalance = p.year;
+
+  if (p.job) {
+
+    p.workExperience++;
+
+    p.jobYears++;
+  }
+
+  if (
+
+    p.age === 18 &&
+
+    p.schoolPath !== "Без школьного образования"
+
+  ) {
+
+    p.schoolCompleted = true;
+  }
+
+  if (p.training) {
+
+    p.training.remaining--;
+
+    change({
+
+      intellect: 4,
+
+      stress: 4
+    });
+
+    if (p.training.remaining <= 0) {
+
+      const training = p.training;
+
+      if (training.type === "school") {
+
+        p.schoolCompleted = true;
+
+        p.schoolPath =
+          "Восстановленное образование";
+      }
+
+      if (training.type === "professional") {
+
+        p.professionalDegree = true;
+
+        p.schoolCompleted = true;
+      }
+
+      if (training.type === "university") {
+
+        p.degree = true;
+
+        p.schoolCompleted = true;
+      }
+
+      log(
+
+        "🎓 Завершено обучение: " +
+        training.name + ".",
+
+        "special"
+      );
+
+      p.training = null;
+
+      p.offerYear = -1;
+
+      change({
+
+        happiness: 10,
+
+        stress: -8
+      });
+    }
+  }
+
+  processLoanYear();
+}
+
+/* ======================================================
+   НОВАЯ ПРАВАЯ ПАНЕЛЬ
+   ====================================================== */
+
+const balanceStyle =
+  document.createElement("style");
+
+balanceStyle.textContent = `
+
+  .container {
+
+    max-width: 1580px;
+
+    padding: 18px 25px;
+  }
+
+  .game-layout {
+
+    grid-template-columns:
+      minmax(245px, 290px)
+      minmax(360px, 1fr)
+      minmax(250px, 300px);
+
+    gap: 17px;
+
+    align-items: start;
+  }
+
+  .balance-sidebar {
+
+    min-width: 0;
+
+    padding: 19px;
+
+    position: sticky;
+
+    top: 12px;
+
+    max-height: calc(100vh - 24px);
+
+    overflow-y: auto;
+
+    scrollbar-width: thin;
+
+    scrollbar-color: #373451 transparent;
+  }
+
+  .balance-sidebar h3 {
+
+    font-size: 15px;
+
+    margin-bottom: 14px;
+  }
+
+  .balance-sidebar .details {
+
+    display: block;
+
+    margin-top: 0;
+
+    padding-top: 0;
+
+    border-top: 0;
+  }
+
+  .balance-sidebar .detail {
+
+    display: flex;
+
+    flex-direction: row;
+
+    justify-content: space-between;
+
+    align-items: flex-start;
+
+    gap: 12px;
+
+    font-size: 12px;
+
+    padding: 9px 0;
+
+    margin: 0;
+
+    border-bottom: 1px solid #ffffff08;
+  }
+
+  .balance-sidebar .detail span:last-child {
+
+    text-align: right;
+
+    font-weight: 600;
+
+    max-width: 56%;
+  }
+
+  .balance-side-actions {
+
+    display: grid;
+
+    grid-template-columns: 1fr 1fr;
+
+    gap: 7px;
+
+    margin-top: 14px;
+  }
+
+  .balance-side-actions button {
+
+    min-width: 0;
+
+    padding: 10px 5px;
+
+    font-size: 12px;
+
+    border-radius: 11px;
+
+    line-height: 1.5;
+  }
+
+  .balance-side-actions button span {
+
+    display: block;
+
+    font-size: 19px;
+  }
+
+  .balance-summary {
+
+    border: 1px solid #ffffff12;
+
+    border-radius: 15px;
+
+    background: #ffffff04;
+
+    padding: 15px;
+
+    margin: 12px 0;
+
+    line-height: 1.6;
+
+    overflow-wrap: anywhere;
+  }
+
+  .balance-hidden {
+
+    display: none !important;
+  }
+
+  .profile {
+
+    padding: 18px;
+  }
+
+  .profile .avatar {
+
+    width: 108px;
+
+    height: 108px;
+  }
+
+  .profile h2 {
+
+    font-size: 21px;
+  }
+
+  .profile .money {
+
+    padding: 13px;
+
+    margin: 15px 0;
+  }
+
+  .profile .money-value {
+
+    font-size: 21px;
+  }
+
+  .profile .stat {
+
+    margin: 13px 0;
+  }
+
+  .profile .stat-label {
+
+    font-size: 12px;
+  }
+
+  .balance-sidebar summary {
+
+    list-style: none;
+
+    cursor: default;
+
+    font-weight: 800;
+
+    margin-bottom: 12px;
+  }
+
+  .balance-sidebar summary::-webkit-details-marker {
+
+    display: none;
+  }
+
+  #passportButton {
+
+    display: none;
+  }
+
+  #history {
+
+    height: clamp(
+      250px,
+      36vh,
+      460px
+    );
+  }
+
+  .action-grid button {
+
+    padding: 13px 5px;
+
+    font-size: 13px;
+  }
+
+  .action-grid b {
+
+    font-size: 23px;
+  }
+
+  .balance-debt {
+
+    color: #fb7185;
+  }
+
+  .balance-small-note {
+
+    color: #a0aec0;
+
+    font-size: 11px;
+
+    margin-top: 8px;
+  }
+
+  @media (max-width: 1150px) {
+
+    .container {
+
+      padding: 13px;
+    }
+
+    .game-layout {
+
+      grid-template-columns:
+        245px
+        minmax(320px, 1fr)
+        235px;
+
+      gap: 10px;
+    }
+
+    .panel {
+
+      padding: 15px;
+    }
+
+    .balance-sidebar .detail {
+
+      font-size: 11px;
+    }
+
+    .balance-side-actions button {
+
+      font-size: 11px;
+    }
+  }
+
+  @media (max-width: 940px) {
+
+    .game-layout {
+
+      grid-template-columns: 1fr;
+    }
+
+    .balance-sidebar {
+
+      position: static;
+
+      max-height: none;
+
+      overflow: visible;
+    }
+
+    .profile {
+
+      order: 1;
+    }
+
+    .balance-sidebar {
+
+      order: 2;
+    }
+
+    .right-column {
+
+      order: 3;
+    }
+
+    .balance-sidebar summary {
+
+      cursor: pointer;
+
+      margin-bottom: 0;
+    }
+
+    .balance-sidebar summary::after {
+
+      content: " ▼";
+
+      color: #a78bfa;
+    }
+
+    .balance-sidebar details[open] summary {
+
+      margin-bottom: 13px;
+    }
+
+    .balance-sidebar .detail {
+
+      font-size: 13px;
+    }
+
+    .balance-side-actions {
+
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .balance-side-actions button {
+
+      font-size: 12px;
+    }
+
+    .stats-grid {
+
+      display: grid;
+
+      grid-template-columns: 1fr 1fr;
+
+      gap: 0 15px;
+    }
+  }
+
+`;
+
+document.head.appendChild(balanceStyle);
+
+const balanceSidebar =
+  document.createElement("aside");
+
+balanceSidebar.className =
+  "panel balance-sidebar";
+
+balanceSidebar.innerHTML = `
+
+  <details id="balanceInfoPanel">
+
+    <summary>
+
+      📋 Информация о персонаже
+
+    </summary>
+
+    <div id="balanceInfoPlace"></div>
+
+    <div class="balance-side-actions">
+
+      <button onclick="showPassport()">
+
+        <span>🪪</span>
+
+        Паспорт
+
+      </button>
+
+      <button
+        data-live-only
+        onclick="medicalCard()">
+
+        <span>🩺</span>
+
+        Медкарта
+
+      </button>
+
+      <button
+        data-live-only
+        onclick="childrenMenu()">
+
+        <span>👶</span>
+
+        Дети
+
+      </button>
+
+      <button
+        data-live-only
+        onclick="addictionMenu()">
+
+        <span>💔</span>
+
+        Зависимости
+
+      </button>
+
+      <button
+        data-live-only
+        onclick="prisonMenu()">
+
+        <span>⚖️</span>
+
+        Закон
+
+      </button>
+
+      <button onclick="biography()">
+
+        <span>📖</span>
+
+        Биография
+
+      </button>
+
+      <button onclick="showCountryInfo()">
+
+        <span>🌍</span>
+
+        Страна
+
+      </button>
+
+      <button onclick="showWorldHistory()">
+
+        <span>📜</span>
+
+        История мира
+
+      </button>
+
+      <button
+        data-live-only
+        data-free-only
+        onclick="appearanceMenu()">
+
+        <span>✨</span>
+
+        Внешность
+
+      </button>
+
+      <button onclick="destinyInfo()">
+
+        <span>🎲</span>
+
+        Судьба
+
+      </button>
+
+    </div>
+
+  </details>
+`;
+
+$("game").appendChild(balanceSidebar);
+
+/*
+  Переносим существующий блок информации,
+  сохраняя его идентификатор.
+*/
+
+$("balanceInfoPlace").appendChild(
+  $("details")
+);
+
+const balanceMobile = window.matchMedia(
+  "(max-width: 940px)"
+);
+
+$("balanceInfoPanel").open =
+  !balanceMobile.matches;
+
+balanceMobile.addEventListener(
+  "change",
+  event => {
+
+    $("balanceInfoPanel").open =
+      !event.matches;
+  }
+);
+
+/*
+  Скрываем второстепенные кнопки в центре.
+  Оригинальный порядок DOM не меняем,
+  поскольку старый код зависит от индексов.
+*/
+
+const balanceHiddenActions = [
+
+  "biography()",
+  "showCountryInfo()",
+  "showWorldHistory()",
+  "showPassport()",
+  "medicalCard()",
+  "addictionMenu()",
+  "prisonMenu()",
+  "childrenMenu()",
+  "appearanceMenu()",
+  "destinyInfo()"
+];
+
+document.querySelectorAll(
+  ".action-grid button"
+).forEach(button => {
+
+  const action =
+    button.getAttribute("onclick");
+
+  if (balanceHiddenActions.includes(action)) {
+
+    button.classList.add("balance-hidden");
+  }
+});
+
+document.querySelector(".action-grid")
+  .insertAdjacentHTML(
+
+    "beforeend",
+
+    `
+      <button
+        id="balanceBankButton"
+        onclick="bankMenu()">
+
+        <b>🏦</b>
+
+        Банк
+
+      </button>
+    `
+  );
+
+/* ======================================================
+   ПРАВАЯ ИНФОРМАЦИОННАЯ ПАНЕЛЬ
+   ====================================================== */
+
+function renderBalanceSidebar() {
+
+  if (!player) return;
+
+  const p = player;
+
+  const rows = [
+
+    [
+      "🎂 Рождение",
+      p.birthDate || p.birthYear
+    ],
+
+    [
+      "🧬 Пол",
+      p.female ? "Женский" : "Мужской"
+    ],
+
+    [
+      "👪 Семья",
+      p.family
+    ],
+
+    [
+      "🌟 Талант",
+      p.talent
+    ],
+
+    [
+      "🎓 Учёба",
+      educationName()
+    ],
+
+    [
+      "💼 Работа",
+      p.job || "Нет"
+    ],
+
+    [
+      "❤️ Статус",
+      p.married
+        ? "В браке"
+        : p.partner
+        ? "В отношениях"
+        : "Свободен"
+    ],
+
+    [
+      "👶 Дети",
+      p.children
+    ],
+
+    [
+      "👥 Друзья",
+      p.friends
+    ],
+
+    [
+      "🏠 Жильё",
+      p.house || "Нет"
+    ],
+
+    [
+      "🚗 Автомобиль",
+      p.car || "Нет"
+    ]
+  ];
+
+  if (p.training) {
+
+    rows.push([
+
+      "📚 Обучение",
+
+      p.training.name +
+      " · " +
+      ageText(p.training.remaining)
+    ]);
+  }
+
+  if (p.company) {
+
+    rows.push([
+
+      "📈 Бизнес",
+
+      "Уровень " +
+      p.companyLevel
+    ]);
+  }
+
+  if (p.loans.length) {
+
+    rows.push([
+
+      "💳 Долг",
+
+      localCash(totalBalanceDebt())
+    ]);
+  }
+
+  if (p.prisonYears > 0) {
+
+    rows.push([
+
+      "🔒 Заключение",
+
+      ageText(p.prisonYears)
+    ]);
+  }
+
+  if (p.pregnancy) {
+
+    rows.push([
+
+      "🤰 Ребёнок",
+
+      p.pregnancy.dueYear + " г."
+    ]);
+  }
+
+  if (p.diseases.length) {
+
+    rows.push([
+
+      "🩺 Заболевания",
+
+      p.diseases.length
+    ]);
+  }
+
+  if (p.addictions.length) {
+
+    rows.push([
+
+      "💔 Зависимости",
+
+      p.addictions.length
+    ]);
+  }
+
+  $("details").innerHTML = rows.map(
+
+    ([label, value]) => `
+
+      <div class="detail">
+
+        <span class="muted">
+
+          ${escapeHtml(label)}
+
+        </span>
+
+        <span>
+
+          ${escapeHtml(value)}
+
+        </span>
+
+      </div>
+    `
+
+  ).join("");
+
+  document.querySelectorAll(
+
+    ".balance-sidebar [data-live-only]"
+
+  ).forEach(button => {
+
+    button.disabled = p.dead;
+  });
+
+  document.querySelectorAll(
+
+    ".balance-sidebar [data-free-only]"
+
+  ).forEach(button => {
+
+    button.disabled =
+      p.dead || p.prisonYears > 0;
+  });
+
+  $("balanceBankButton").disabled =
+
+    p.dead ||
+    p.age < 18 ||
+    p.prisonYears > 0;
+}
+
+/* ======================================================
+   РЕНДЕР И ВЕРСИЯ
+   ====================================================== */
+
+const beforeBalanceRender = render;
+
+render = function() {
+
+  balanceInit();
+
+  beforeBalanceRender();
+
+  if (!player) return;
+
+  renderBalanceSidebar();
+};
+
+document.querySelector("footer").innerHTML = `
+
+  1 ИЗ 8 МИЛЛИАРДОВ · v0.3.1
+
+  <br>
+
+  🌍 ЖИЗНЕННЫЕ ОБСТОЯТЕЛЬСТВА
+
+  <br>
+
+  <span id="saveStatus">
+
+    Автоматическое сохранение
+
+  </span>
+`;
+
+document.querySelector(
+  ".hero-subtitle"
+).innerHTML = `
+
+  Ты не выбираешь, где родиться.
+
+  <br>
+
+  Но ты можешь изменить свою судьбу.
+
+  <br><br>
+
+  <span style="color:#a78bfa;font-size:14px">
+
+    v0.3.1 · Жизненные обстоятельства
+
+  </span>
+`;
+
+/*
+  Старые сохранения продолжают работать.
+*/
+
+balanceInit();
+
+render();
+
+if (player) {
+  save();
+}
+
+console.log(
+
+  "🌍 v0.3.1 — Жизненные обстоятельства загружены"
+
+);
+
+</script>
+
+<script>
+
+
+/* =======================================================
+   ONE LIFE
+   1 ИЗ 8 МИЛЛИАРДОВ
+   v0.4.0 — НОВАЯ ЖИЗНЬ
+   ======================================================= */
+
+const LIFE_VERSION = "0.4.0";
+
+const archiveKey = "oneLifeArchive040";
+
+let lifeArchive = [];
+
+let lifeTheme = "dark";
+
+try {
+
+    lifeArchive =
+        JSON.parse(
+            localStorage.getItem(archiveKey)
+        ) || [];
+
+    if (!Array.isArray(lifeArchive)) {
+        lifeArchive = [];
+    }
+
+    lifeTheme =
+        localStorage.getItem("oneLifeTheme")
+        || "dark";
+
+} catch {}
+
+/* =======================================================
+   ПЕРСОНАЖ
+   ======================================================= */
+
+function lifeSetup() {
+
+    if (!player) return;
+
+    balanceInit();
+
+    const p = player;
+
+    if (!p.life040) {
+
+        p.homeCode = p.worldCode;
+
+        p.liveCode = p.worldCode;
+
+        p.liveCity = p.birthCity;
+
+        p.citizenCode = p.worldCode;
+
+        p.residenceYears = 0;
+
+        p.lastHomeVisit = p.year;
+
+        p.lastFamilyCall = p.year;
+
+        p.lastMigrationOffer = -1;
+
+        p.migrationOffers = [];
+
+        p.lastGiftAge = -5;
+
+        p.lastPayYear = -1;
+
+        p.currentMoneyYear = -1;
+
+        p.life040 = true;
+
+        p.mother = {
+
+            name: generateWorldName(
+                p.homeCode,
+                true
+            ),
+
+            age: p.age + random(20,36),
+
+            love: random(65,96),
+
+            alive: true
+        };
+
+        p.father = {
+
+            name: generateWorldName(
+                p.homeCode,
+                false
+            ),
+
+            age: p.age + random(21,40),
+
+            love: random(60,95),
+
+            alive: true
+        };
+
+        for (const relative of [
+            p.mother,
+            p.father
+        ]) {
+
+            if (relative.age > 105) {
+                relative.alive = false;
+            }
+        }
+
+        p.familyGifts = 0;
+
+        p.finances = {
+
+            salary: 0,
+
+            pension: 0,
+
+            rent: 0,
+
+            food: 0,
+
+            transport: 0,
+
+            children: 0,
+
+            debt: 0,
+
+            gifts: 0,
+
+            business: 0,
+
+            support: 0,
+
+            unpaid: 0
+        };
+
+        /*
+          У нового персонажа нет
+          личных денег при рождении.
+          Накопления старых персонажей
+          не удаляются.
+        */
+
+        if (p.age === 0) {
+
+            p.money = 0;
+
+            p.gift = 0;
+        }
+
+        p.offerYear = -1;
+
+        p.jobOffers = [];
+
+        p.jobApplications = [];
+    }
+
+    p.gift = 0;
+}
+
+function lifeCountry(code) {
+
+    return world.find(
+        country => country.code === code
+    );
+}
+
+function currentLifeCountry() {
+
+    return lifeCountry(
+        player?.liveCode ||
+        player?.worldCode
+    );
+}
+
+getPlayerCountry = function() {
+
+    return currentLifeCountry() || null;
+};
+
+function originCountry() {
+
+    return lifeCountry(
+        player.homeCode ||
+        player.worldCode
+    );
+}
+
+function financialScale() {
+
+    const economy =
+        currentLifeCountry()?.economy || 50;
+
+    return 0.35 + economy / 115;
+}
+
+function livingParents() {
+
+    if (!player) return [];
+
+    return [
+        player.mother,
+        player.father
+    ].filter(parent =>
+        parent && parent.alive
+    );
+}
+
+function abroad() {
+
+    return Boolean(
+        player &&
+        player.liveCode !== player.homeCode
+    );
+}
+
+/* =======================================================
+   РОДИТЕЛИ И КАРМАННЫЕ ДЕНЬГИ
+   ======================================================= */
+
+function familyMoneyFactor() {
+
+    const values = {
+
+        "Очень бедная": 0.25,
+
+        "Бедная": 0.5,
+
+        "Средний класс": 1,
+
+        "Обеспеченная": 2.2,
+
+        "Миллионеры": 5,
+
+        "Миллиардеры": 10
+    };
+
+    return values[player.family] || 1;
+}
+
+function processParents040() {
+
+    const p = player;
+
+    for (const parent of livingParents()) {
+
+        parent.age++;
+
+        const mortality =
+
+            parent.age < 60 ? 0 :
+
+            parent.age < 70 ? 0.008 :
+
+            parent.age < 80 ? 0.025 :
+
+            parent.age < 90 ? 0.065 :
+
+            parent.age < 100 ? 0.16 :
+
+            0.35;
+
+        if (
+
+            parent.age >= 110 ||
+
+            chance(mortality)
+
+        ) {
+
+            parent.alive = false;
+
+            change({
+
+                happiness: -18,
+
+                stress: 14
+            });
+
+            log(
+
+                "🕊️ Ушёл из жизни близкий человек: " +
+                parent.name + ".",
+
+                "bad"
+            );
+
+            continue;
+        }
+
+        if (abroad()) {
+
+            const sinceVisit =
+                p.year - p.lastHomeVisit;
+
+            const sinceCall =
+                p.year - p.lastFamilyCall;
+
+            if (sinceVisit >= 2) {
+
+                parent.love = clamp(
+
+                    parent.love -
+
+                    (
+                        sinceCall <= 1
+                            ? random(1,3)
+                            : random(4,8)
+                    )
+                );
+            }
+
+        } else {
+
+            if (chance(0.28)) {
+
+                parent.love = clamp(
+
+                    parent.love +
+                    random(0,2)
+                );
+            }
+        }
+    }
+
+    if (
+
+        p.age >= 7 &&
+
+        p.age <= 17 &&
+
+        !p.job &&
+
+        p.age - p.lastGiftAge >= 2 &&
+
+        livingParents().length &&
+
+        chance(p.age <= 11 ? 0.16 : 0.24)
+
+    ) {
+
+        const source =
+
+            pick([
+
+                "Мама",
+
+                "Папа",
+
+                "Бабушка",
+
+                "Дедушка"
+
+            ].filter(name =>
+
+                (name !== "Мама" || p.mother.alive) &&
+
+                (name !== "Папа" || p.father.alive)
+            ));
+
+        const base =
+
+            p.age < 12
+                ? random(2,9)
+                : random(5,20);
+
+        const amount = Math.max(
+
+            1,
+
+            Math.round(
+
+                base *
+
+                familyMoneyFactor() *
+
+                financialScale()
+            )
+        );
+
+        p.money += amount;
+
+        p.lastGiftAge = p.age;
+
+        p.familyGifts += amount;
+
+        p.finances.gifts += amount;
+
+        log(
+
+            "🎁 " +
+            source +
+            " дарит тебе " +
+            localCash(amount) +
+            ".",
+
+            "good"
+        );
+    }
+}
+
+function sendFamilyMoney() {
+
+    const p = player;
+
+    const amounts = [
+
+        Math.max(5,Math.round(p.money * 0.03)),
+
+        Math.max(20,Math.round(p.money * 0.1)),
+
+        Math.max(50,Math.round(p.money * 0.25))
+    ];
+
+    const unique = [...new Set(amounts)];
+
+    modal(
+
+        "🎁 Помочь родителям",
+
+        `
+        <p>
+            Баланс:
+            <b>${localCash(p.money)}</b>
+        </p>
+
+        <p>
+            Выбери сумму помощи семье.
+        </p>
+        `,
+
+        unique.map((amount,index) => ({
+
+            label: localCash(amount),
+
+            disabled:
+
+                p.money < amount ||
+
+                !livingParents().length ||
+
+                p.actions <= 0,
+
+            run: () => act(
+
+                "🎁 Ты отправил родителям " +
+                localCash(amount) +
+                ".",
+
+                amount,
+
+                {
+
+                    happiness: 5
+                },
+
+                () => {
+
+                    p.finances.support += amount;
+
+                    for (const parent of livingParents()) {
+
+                        parent.love = clamp(
+
+                            parent.love +
+
+                            5 + index * 4
+                        );
+                    }
+                }
+            )
+        }))
+    );
+}
+
+function visitParents040() {
+
+    const p = player;
+
+    const price = abroad()
+
+        ? Math.round(
+            600 * financialScale()
+        )
+
+        : 0;
+
+    act(
+
+        abroad()
+
+            ? "✈️ Ты прилетел на родину и навестил родителей."
+
+            : "❤️ Ты провёл время с родителями.",
+
+        price,
+
+        {
+
+            happiness: 14,
+
+            stress: -12
+        },
+
+        () => {
+
+            p.lastHomeVisit = p.year;
+
+            p.lastFamilyCall = p.year;
+
+            for (const parent of livingParents()) {
+
+                parent.love = clamp(
+
+                    parent.love + 20
+                );
+            }
+        }
+    );
+}
+
+function parentsMenu040() {
+
+    lifeSetup();
+
+    const p = player;
+
+    const relatives = [
+
+        ["Мать",p.mother],
+
+        ["Отец",p.father]
+    ];
+
+    const country = originCountry();
+
+    const options = [];
+
+    if (
+
+        livingParents().length &&
+
+        !p.dead &&
+
+        !p.prisonYears
+
+    ) {
+
+        options.push({
+
+            label: "📞 Позвонить родителям",
+
+            disabled: p.actions <= 0,
+
+            run: () => act(
+
+                "📞 Ты поговорил с родителями.",
+
+                0,
+
+                {
+
+                    happiness: 4,
+
+                    stress: -3
+                },
+
+                () => {
+
+                    p.lastFamilyCall = p.year;
+
+                    for (const parent of livingParents()) {
+
+                        parent.love = clamp(
+                            parent.love + 6
+                        );
+                    }
+                }
+            )
+        });
+
+        options.push({
+
+            label: abroad()
+
+                ? "✈️ Слетать на родину"
+
+                : "❤️ Провести время вместе",
+
+            desc: abroad()
+
+                ? localCash(
+                    Math.round(
+                        600 * financialScale()
+                    )
+                )
+
+                : "Бесплатно",
+
+            disabled: p.actions <= 0,
+
+            run: visitParents040
+        });
+
+        if (p.age >= 16) {
+
+            options.push({
+
+                label: "🎁 Отправить деньги",
+
+                run: sendFamilyMoney
+            });
+        }
+    }
+
+    modal(
+
+        "👨‍👩‍👦 Родители",
+
+        `
+        <div class="life-card">
+
+            ${country.flag}
+            ${escapeHtml(country.name)}
+
+            <br>
+
+            ${escapeHtml(p.birthCity)}
+
+        </div>
+
+        ${relatives.map(([label,parent]) => `
+
+            <div class="life-card">
+
+                <small>${label}</small>
+
+                <h3>
+                    ${escapeHtml(parent.name)}
+                </h3>
+
+                ${
+
+                    parent.alive
+
+                    ? `
+
+                        ${ageText(parent.age)}
+
+                        <br><br>
+
+                        Отношения:
+                        ${parent.love}%
+
+                        <div class="track">
+
+                            <div
+
+                                class="fill"
+
+                                style="
+                                    width:${parent.love}%;
+                                    background:#f472b6
+                                ">
+
+                            </div>
+
+                        </div>
+                    `
+
+                    : `
+
+                        <span class="muted">
+                            🕊️ Ушёл из жизни
+                        </span>
+                    `
+                }
+
+            </div>
+
+        `).join("")}
+
+        ${
+            abroad() && livingParents().length
+
+            ? `
+
+                Последняя встреча:
+                ${ageText(p.year-p.lastHomeVisit)}
+                назад.
+            `
+
+            : ""
+        }
+        `,
+
+        options
+    );
+}
+
+/* =======================================================
+   ФИНАНСЫ
+   ======================================================= */
+
+function resetFinance040() {
+
+    const p = player;
+
+    p.finances = {
+
+        salary: 0,
+
+        pension: 0,
+
+        rent: 0,
+
+        food: 0,
+
+        transport: 0,
+
+        children: 0,
+
+        debt: 0,
+
+        gifts: 0,
+
+        business: 0,
+
+        support: 0,
+
+        unpaid: 0
+    };
+}
+
+function expenseBreakdown040() {
+
+    const p = player;
+
+    if (p.age < 18) {
+
+        return {
+
+            rent: 0,
+
+            food: 0,
+
+            transport: 0,
+
+            children: 0
+        };
+    }
+
+    const scale = financialScale();
+
+    const children = (p.kids || [])
+
+        .filter(child =>
+
+            child.alive &&
+
+            child.age < 18
+
+        )
+
+        .reduce((sum,child) => {
+
+            const cost =
+
+                child.age < 3 ? 1900 :
+
+                child.age < 12 ? 1500 :
+
+                2100;
+
+            return sum + cost;
+
+        },0);
+
+    return {
+
+        rent:
+
+            p.house || p.prisonYears
+
+                ? 0
+
+                : Math.round(3100*scale),
+
+        food:
+
+            p.prisonYears
+
+                ? 0
+
+                : Math.round(2300*scale),
+
+        transport:
+
+            p.prisonYears
+
+                ? 0
+
+                : Math.round(
+
+                    (p.car ? 1400 : 480) *
+
+                    scale
+                ),
+
+        children:
+
+            Math.round(children*scale)
+    };
+}
+
+balanceExpenses = function() {
+
+    return Object.values(
+
+        expenseBreakdown040()
+
+    ).reduce(
+
+        (sum,value) => sum+value,
+
+        0
+    );
+};
+
+function payExpenses040() {
+
+    const p = player;
+
+    const breakdown = expenseBreakdown040();
+
+    const finance = p.finances;
+
+    let deficit = 0;
+
+    for (const [key,amount] of Object.entries(
+
+        breakdown
+
+    )) {
+
+        const paid = Math.min(
+
+            amount,
+
+            p.money
+        );
+
+        p.money -= paid;
+
+        finance[key] = paid;
+
+        deficit += amount-paid;
+    }
+
+    finance.unpaid = deficit;
+
+    if (deficit > 0) {
+
+        change({
+
+            happiness: -6,
+
+            stress: 9
+        });
+
+        log(
+
+            "💸 Не хватает " +
+
+            localCash(deficit) +
+
+            " на необходимые расходы.",
+
+            "bad"
+        );
+    }
+}
+
+function pension040() {
+
+    const p = player;
+
+    if (
+
+        p.age < 65 ||
+
+        p.workExperience < 5
+
+    ) return 0;
+
+    return Math.round(
+
+        Math.min(
+
+            10000,
+
+            2500 + p.workExperience*200
+
+        ) * financialScale()
+    );
+}
+
+balanceIncome = function() {
+
+    return (
+
+        (player.job ? player.salary : 0) +
+
+        pension040()
+    );
+};
+
+availableCreditPayment = function(
+
+    futureHouse = false,
+
+    futureCar = false
+
+) {
+
+    const p = player;
+
+    const expenses = expenseBreakdown040();
+
+    if (futureHouse) {
+        expenses.rent = 0;
+    }
+
+    if (futureCar && !p.car) {
+
+        expenses.transport = Math.round(
+
+            1400 * financialScale()
+        );
+    }
+
+    const total = Object.values(
+
+        expenses
+
+    ).reduce((sum,v) => sum+v,0);
+
+    const income = balanceIncome();
+
+    return Math.max(
+
+        0,
+
+        Math.min(
+
+            income*0.38,
+
+            income-total
+
+        ) - yearlyDebtPayments()
+    );
+};
+
+const oldLoanYear040 = processLoanYear;
+
+processLoanYear = function() {
+
+    const before = player.money;
+
+    oldLoanYear040();
+
+    player.finances.debt += Math.max(
+
+        0,
+
+        before-player.money
+    );
+};
+
+function financeMenu040() {
+
+    const p = player;
+
+    const f = p.finances;
+
+    const income =
+
+        f.salary +
+
+        f.pension +
+
+        f.gifts +
+
+        Math.max(0,f.business);
+
+    const costs =
+
+        f.rent +
+
+        f.food +
+
+        f.transport +
+
+        f.children +
+
+        f.debt +
+
+        f.support +
+
+        Math.max(0,-f.business);
+
+    const row = (name,amount) => `
+
+        <div class="finance-line">
+
+            <span>${name}</span>
+
+            <b>${localCash(amount)}</b>
+
+        </div>
+    `;
+
+    modal(
+
+        "📊 Финансы",
+
+        `
+        <div class="life-card">
+
+            <small>
+                Текущий баланс
+            </small>
+
+            <h2 class="good">
+                ${localCash(p.money)}
+            </h2>
+
+            ${p.loans.length
+
+                ? row(
+                    "Общий долг",
+                    totalBalanceDebt()
+                )
+
+                : ""
+            }
+
+        </div>
+
+        <div class="life-card">
+
+            <h3>
+                Доходы за ${p.year} год
+            </h3>
+
+            ${row("Зарплата",f.salary)}
+
+            ${row("Подарки",f.gifts)}
+
+            ${row("Пенсия",f.pension)}
+
+            ${row("Бизнес",Math.max(0,f.business))}
+
+        </div>
+
+        <div class="life-card">
+
+            <h3>
+                Основные расходы
+            </h3>
+
+            ${row("Аренда",f.rent)}
+
+            ${row("Продукты",f.food)}
+
+            ${row("Транспорт",f.transport)}
+
+            ${row(
+                "Дети ("+balanceDependents()+")",
+                f.children
+            )}
+
+            ${row("Кредиты",f.debt)}
+
+            ${row("Помощь семье",f.support)}
+
+            ${row("Убытки бизнеса",Math.max(0,-f.business))}
+
+        </div>
+
+        <div class="life-card">
+
+            <small>
+                Результат регулярных операций
+            </small>
+
+            <h2 class="${income>=costs?"good":"bad"}">
+
+                ${localCash(income-costs)}
+
+            </h2>
+
+            ${
+                f.unpaid > 0
+
+                ? `
+                    <span class="bad">
+                        Нехватка средств:
+                        ${localCash(f.unpaid)}
+                    </span>
+                `
+
+                : ""
+            }
+
+        </div>
+
+        <small>
+            Разовые покупки, медицинские расходы,
+            наследство и другие случайные события
+            не входят в этот отчёт.
+        </small>
+        `,
+
+        p.age >= 18 && !p.dead && !p.prisonYears
+
+        ? [{
+
+            label: "🏦 Открыть банк",
+
+            run: bankMenu
+
+        }]
+
+        : []
+    );
+}
+
+/* =======================================================
+   РАБОТА
+   ======================================================= */
+
+availableBalanceJobs = function() {
+
+    lifeSetup();
+
+    const p = player;
+
+    if (
+
+        p.job ||
+
+        p.age < 18 ||
+
+        p.training ||
+
+        p.studying > 0 ||
+
+        p.prisonYears > 0
+
+    ) return [];
+
+    if (p.offerYear === p.year) {
+
+        return p.jobOffers;
+    }
+
+    p.offerYear = p.year;
+
+    p.jobApplications = [];
+
+    const level = balanceEducation();
+
+    const eligible = balanceJobs.filter(job =>
+
+        p.age >= job.age &&
+
+        p.year >= job.year &&
+
+        job.level <= level &&
+
+        p.intellect >= job.iq &&
+
+        p.strength >= job.strength
+    );
+
+    const preferred = balanceShuffle(
+
+        eligible.filter(
+
+            job => job.level === level
+
+        )
+    );
+
+    const secondary = balanceShuffle(
+
+        eligible.filter(
+
+            job => job.level < level
+
+        )
+    );
+
+    const count = level === 0
+
+        ? random(1,2)
+
+        : random(2,3);
+
+    const chosen = [
+
+        ...preferred,
+
+        ...secondary
+
+    ].slice(0,count);
+
+    const usedChances = new Set();
+
+    const factor = financialScale();
+
+    p.jobOffers = chosen.map(job => {
+
+        const competition = random(2,25);
+
+        const employerDifficulty = random(0,15);
+
+        const matchBonus =
+
+            Math.max(
+
+                0,
+
+                p.intellect-job.iq
+
+            ) * 0.15;
+
+        const physicalBonus =
+
+            job.strength
+
+                ? Math.max(
+
+                    0,
+
+                    p.strength-job.strength
+
+                ) * 0.12
+
+                : 0;
+
+        const jobDifficulty =
+
+            job.level*5 +
+
+            job.salary/9000;
+
+        let probability = Math.round(
+
+            72 +
+
+            p.charisma*0.15 +
+
+            p.luck*0.07 +
+
+            matchBonus +
+
+            physicalBonus +
+
+            Math.min(16,p.workExperience*1.4) +
+
+            (level-job.level)*7 -
+
+            competition -
+
+            employerDifficulty -
+
+            jobDifficulty -
+
+            Math.min(32,p.convictions*11)
+        );
+
+        probability = Math.max(
+
+            8,
+
+            Math.min(96,probability)
+        );
+
+        while (usedChances.has(probability)) {
+
+            probability = probability >= 96
+
+                ? 8
+
+                : probability+1;
+        }
+
+        usedChances.add(probability);
+
+        const salary = Math.round(
+
+            job.salary *
+
+            factor *
+
+            0.83 *
+
+            random(90,115)/100 *
+
+            (
+
+                1 +
+
+                Math.min(
+
+                    0.3,
+
+                    p.workExperience*0.012
+                )
+            )
+        );
+
+        return {
+
+            ...job,
+
+            salary,
+
+            competition,
+
+            probability
+        };
+    });
+
+    save();
+
+    return p.jobOffers;
+};
+
+const previousApply040 = applyBalanceJob;
+
+applyBalanceJob = function(job) {
+
+    const p = player;
+
+    if (
+
+        p.job ||
+
+        p.age < 18 ||
+
+        p.training ||
+
+        p.studying ||
+
+        p.prisonYears
+
+    ) return;
+
+    previousApply040(job);
+
+    if (p.job) {
+
+        p.jobOffers = [];
+
+        save();
+
+        render();
+    }
+};
+
+function quitJob040() {
+
+    const p = player;
+
+    if (!p.job) return;
+
+    act(
+
+        "🚪 Ты уволился с работы: " +
+
+        p.job + ".",
+
+        0,
+
+        {
+
+            stress: -12
+        },
+
+        () => {
+
+            p.job = null;
+
+            p.salary = 0;
+
+            p.jobYears = 0;
+
+            p.jobLevel = 0;
+
+            p.offerYear = -1;
+
+            p.jobOffers = [];
+        }
+    );
+}
+
+career = function() {
+
+    lifeSetup();
+
+    const p = player;
+
+    if (p.prisonYears) return;
+
+    if (p.job) {
+
+        modal(
+
+            "💼 Моя работа",
+
+            `
+            <div class="life-card">
+
+                <h2>${escapeHtml(p.job)}</h2>
+
+                Зарплата в месяц:
+
+                <h3 class="good">
+
+                    ${localCash(p.salary/12)}
+
+                </h3>
+
+                Стаж:
+                ${ageText(p.jobYears)}
+
+                <br><br>
+
+                Уровень должности:
+                ${p.jobLevel}/8
+
+            </div>
+
+            <small>
+                Чтобы сменить работу,
+                сначала необходимо уволиться.
+            </small>
+            `,
+
+            [
+
+                {
+
+                    label: "📈 Попросить повышение",
+
+                    disabled:
+
+                        p.jobYears < 2 ||
+
+                        p.jobLevel >= 8 ||
+
+                        p.requestPromotionYear === p.year ||
+
+                        p.actions <= 0,
+
+                    run: () => act(
+
+                        "Ты обсудил повышение.",
+
+                        0,
+
+                        {stress:4},
+
+                        () => {
+
+                            p.requestPromotionYear =
+                                p.year;
+
+                            const success = Math.min(
+
+                                0.8,
+
+                                0.12 +
+
+                                p.charisma/300 +
+
+                                p.jobYears/50
+                            );
+
+                            if (chance(success)) {
+
+                                promote();
+
+                            } else {
+
+                                log(
+                                    "В повышении пока отказано."
+                                );
+                            }
+                        }
+                    )
+                },
+
+                {
+
+                    label: "🚪 Уволиться",
+
+                    disabled: p.actions <= 0,
+
+                    run: () => modal(
+
+                        "Уволиться?",
+
+                        "После увольнения зарплата перестанет поступать.",
+
+                        [{
+
+                            label: "Подтвердить увольнение",
+
+                            run: quitJob040
+
+                        }]
+                    )
+                }
+            ]
+        );
+
+        return;
+    }
+
+    if (p.age < 18 || p.training || p.studying) {
+
+        modal(
+
+            "Образование",
+
+            "Постоянная работа станет доступна после окончания текущего обучения."
+        );
+
+        return;
+    }
+
+    const offers = availableBalanceJobs();
+
+    modal(
+
+        "💼 Найти работу",
+
+        `
+        <div class="life-card">
+
+            Образование:
+            <b>${educationName()}</b>
+
+            <br><br>
+
+            Опыт работы:
+            <b>${ageText(p.workExperience)}</b>
+
+        </div>
+
+        ${offers.map(job => `
+
+            <div class="life-card">
+
+                <h3>
+                    ${job.icon}
+                    ${escapeHtml(job.name)}
+                </h3>
+
+                <p class="good">
+
+                    ${localCash(job.salary/12)}
+                    в месяц
+
+                </p>
+
+                <small>
+
+                    Вероятность трудоустройства:
+                    ${job.probability}%
+
+                </small>
+
+                <div class="track">
+
+                    <div
+                        class="fill"
+                        style="
+                            width:${job.probability}%;
+                            background:#8b9cff
+                        ">
+                    </div>
+
+                </div>
+
+            </div>
+
+        `).join("")}
+
+        ${
+            !offers.length
+
+            ? "Подходящих вакансий пока нет."
+
+            : ""
+        }
+
+        <small>
+            Вакансии обновятся в следующем году.
+        </small>
+        `,
+
+        offers.map(job => ({
+
+            label:
+
+                "Откликнуться: " +
+
+                job.name,
+
+            disabled:
+
+                p.actions <= 0 ||
+
+                p.jobApplications.includes(job.name),
+
+            run: () => applyBalanceJob(job)
+        }))
+    );
+};
+
+/* =======================================================
+   ЭМИГРАЦИЯ
+   ======================================================= */
+
+function migrationMenu040() {
+
+    lifeSetup();
+
+    const p = player;
+
+    if (
+
+        p.age < 18 ||
+
+        p.prisonYears ||
+
+        p.dead
+
+    ) return;
+
+    if (p.lastMigrationOffer !== p.year) {
+
+        const options = world.filter(c =>
+
+            c.code !== p.liveCode
+        );
+
+        p.migrationOffers = balanceShuffle(
+
+            options
+
+        ).slice(0,3).map(c => c.code);
+
+        p.lastMigrationOffer = p.year;
+
+        save();
+    }
+
+    const destinations = p.migrationOffers
+
+        .map(lifeCountry)
+
+        .filter(Boolean);
+
+    if (abroad()) {
+
+        const home = originCountry();
+
+        if (
+
+            !destinations.some(
+
+                c => c.code === home.code
+
+            )
+
+        ) {
+
+            destinations.unshift(home);
+        }
+    }
+
+    const offers = destinations.map(country => {
+
+        const price = Math.round(
+
+            850 +
+
+            country.economy*18
+        );
+
+        return {
+
+            country,
+
+            price
+        };
+    });
+
+    modal(
+
+        "🌍 Переезд",
+
+        `
+        <div class="life-card">
+
+            Текущая страна:
+
+            <h3>
+
+                ${currentLifeCountry().flag}
+                ${escapeHtml(currentLifeCountry().name)}
+
+            </h3>
+
+            Баланс:
+            ${localCash(p.money)}
+
+        </div>
+
+        <p>
+            Переезд потребует оставить текущую
+            работу. Личные накопления сохранятся.
+        </p>
+
+        ${
+
+            p.house || p.car || p.loans.length
+
+            ? `
+
+                <p class="bad">
+
+                    Перед переездом требуется
+                    продать жильё и автомобиль,
+                    а также погасить кредиты.
+
+                </p>
+            `
+
+            : ""
+        }
+
+        <small>
+            Указанные суммы включают условную
+            стоимость переезда и оформления документов.
+        </small>
+        `,
+
+        offers.map(({country,price}) => ({
+
+            label:
+
+                country.flag +
+
+                " " +
+
+                country.name,
+
+            desc:
+
+                localCash(price) +
+
+                " · " +
+
+                country.currency,
+
+            disabled:
+
+                p.money < price ||
+
+                !!p.house ||
+
+                !!p.car ||
+
+                p.loans.length > 0 ||
+
+                p.actions <= 0 ||
+
+                !!p.training ||
+
+                !!p.studying,
+
+            run: () => {
+
+                modal(
+
+                    "Подтверждение переезда",
+
+                    `
+                    Новая страна:
+                    <b>${escapeHtml(country.name)}</b>
+
+                    <br><br>
+
+                    Стоимость:
+                    ${localCash(price)}
+
+                    <br><br>
+
+                    Текущая работа будет потеряна.
+                    `,
+
+                    [{
+
+                        label: "Переехать",
+
+                        primary: true,
+
+                        run: () => act(
+
+                            "🌍 Ты переехал в страну: " +
+
+                            country.name + ".",
+
+                            price,
+
+                            {
+
+                                happiness: 8,
+
+                                stress: 12
+                            },
+
+                            () => {
+
+                                p.liveCode = country.code;
+
+                                p.liveCity = country.city;
+
+                                p.residenceYears = 0;
+
+                                p.job = null;
+
+                                p.salary = 0;
+
+                                p.jobLevel = 0;
+
+                                p.jobYears = 0;
+
+                                p.offerYear = -1;
+
+                                p.travelOfferYear = -1;
+
+                                p.lastMigrationOffer =
+                                    p.year;
+
+                                p.migrationOffers = [];
+
+                                if (!abroad()) {
+
+                                    p.lastHomeVisit =
+                                        p.year;
+                                }
+
+                                updateWorldEconomy();
+                            }
+                        )
+
+                    }]
+                );
+            }
+        }))
+    );
+}
+
+function citizenship040() {
+
+    const p = player;
+
+    const country = currentLifeCountry();
+
+    const ready =
+
+        p.residenceYears >= 5 &&
+
+        p.prisonYears === 0 &&
+
+        p.citizenCode !== p.liveCode &&
+
+        p.money >= 500;
+
+    modal(
+
+        "🛂 Гражданство",
+
+        `
+        <div class="life-card">
+
+            <h3>
+
+                ${country.flag}
+                ${escapeHtml(country.name)}
+
+            </h3>
+
+            Статус:
+
+            <b>
+
+                ${
+
+                    p.citizenCode === p.liveCode
+
+                    ? "Гражданин"
+
+                    : "Резидент"
+                }
+
+            </b>
+
+            <br><br>
+
+            Прожито в стране:
+            ${ageText(p.residenceYears)}
+
+            <br><br>
+
+            До подачи документов:
+            ${ageText(
+                Math.max(
+                    0,
+                    5-p.residenceYears
+                )
+            )}
+
+            <br><br>
+
+            Стоимость оформления:
+            ${localCash(500)}
+
+        </div>
+
+        <small>
+            Упрощённые правила игровой симуляции.
+            Новое гражданство заменяет предыдущее
+            в профиле персонажа.
+        </small>
+        `,
+
+        p.citizenCode !== p.liveCode
+
+        ? [{
+
+            label: "Подать документы",
+
+            disabled: !ready || p.actions <= 0,
+
+            run: () => act(
+
+                "🛂 Ты получил гражданство: " +
+
+                country.name + ".",
+
+                500,
+
+                {
+
+                    happiness: 15,
+
+                    stress: -8
+                },
+
+                () => {
+
+                    p.citizenCode = p.liveCode;
+
+                    p.passportNumber =
+                        generatePassport(p.liveCode);
+                }
+            )
+
+        }]
+
+        : []
+    );
+}
+
+showPassport = function() {
+
+    lifeSetup();
+
+    const p = player;
+
+    const home = originCountry();
+
+    const current = currentLifeCountry();
+
+    const citizen = lifeCountry(p.citizenCode);
+
+    const line = (label,value) => `
+
+        <div class="passport-line">
+
+            <small>${label}</small>
+
+            <b>${escapeHtml(value)}</b>
+
+        </div>
+    `;
+
+    modal(
+
+        "🪪 Паспорт",
+
+        `
+        <div class="world-passport">
+
+            <div class="passport-header">
+
+                <span>
+
+                    ${citizen.flag}
+                    ${escapeHtml(citizen.name)}
+
+                </span>
+
+                <span>PASSPORT</span>
+
+            </div>
+
+            <div class="passport-person">
+
+                <div class="passport-photo">
+
+                    ${avatar()}
+
+                </div>
+
+                <div>
+
+                    <h3>${escapeHtml(p.name)}</h3>
+
+                    ${ageText(p.age)}
+
+                </div>
+
+            </div>
+
+            ${line("Дата рождения",p.birthDate)}
+
+            ${line("Место рождения",
+
+                home.name+", "+p.birthCity
+            )}
+
+            ${line("Гражданство",citizen.name)}
+
+            ${line("Страна проживания",current.name)}
+
+            ${line("Город проживания",p.liveCity)}
+
+            ${line("Валюта",current.currency)}
+
+            ${line(
+
+                "Статус",
+
+                p.liveCode === p.citizenCode
+                    ? "Гражданин"
+                    : "Резидент"
+            )}
+
+            ${line(
+
+                "Редкость рождения",
+
+                "1 из "+fmt(p.rarity)
+            )}
+
+            <div class="passport-number">
+
+                ${escapeHtml(p.passportNumber)}
+
+            </div>
+
+            <small>
+                Вымышленный игровой документ
+            </small>
+
+        </div>
+
+        ${createWorldMap(p.birthLat,p.birthLon)}
+        `,
+
+        !p.dead && p.liveCode !== p.citizenCode
+
+        ? [{
+
+            label: "🛂 Гражданство",
+
+            run: citizenship040
+
+        }]
+
+        : []
+    );
+};
+
+/* =======================================================
+   ВОЗМОЖНОСТИ
+   ======================================================= */
+
+function opportunities040() {
+
+    lifeSetup();
+
+    const p = player;
+
+    if (!p || p.dead) return;
+
+    const buttons = [];
+
+    function add(label,run,desc="") {
+
+        buttons.push({
+
+            label,
+
+            run,
+
+            desc
+        });
+    }
+
+    if (p.prisonYears > 0) {
+
+        add("🔒 Заключение",prisonMenu);
+
+        add("🩺 Медицинская карта",medicalCard);
+
+        add("💔 Зависимости",addictionMenu);
+
+    } else {
+
+        if (p.age >= 6) {
+
+            add(
+
+                "🎓 Образование",
+
+                education,
+
+                educationName()
+            );
+        }
+
+        if (p.job) {
+
+            add(
+
+                "💼 Моя работа",
+
+                career,
+
+                p.job
+            );
+
+        } else if (
+
+            p.age >= 18 &&
+
+            !p.training &&
+
+            !p.studying
+
+        ) {
+
+            add(
+
+                "💼 Найти работу",
+
+                career,
+
+                "Открыть доступные вакансии"
+            );
+        }
+
+        if (p.age >= 5) {
+
+            add(
+
+                p.age >= 18
+
+                    ? "❤️ Отношения"
+
+                    : "👥 Друзья",
+
+                relationships
+            );
+        }
+
+        if (livingParents().length) {
+
+            add(
+
+                "👨‍👩‍👦 Родители",
+
+                parentsMenu040
+            );
+        }
+
+        if (
+
+            p.age >= 16 &&
+
+            livingParents().length
+
+        ) {
+
+            add(
+
+                "🎁 Дать денег семье",
+
+                sendFamilyMoney
+            );
+        }
+
+        if (p.kids.length) {
+
+            add(
+
+                "👶 Дети",
+
+                childrenMenu
+            );
+        }
+
+        if (p.age >= 18) {
+
+            add(
+
+                p.house
+
+                    ? "🏠 Моё жильё"
+
+                    : "🏠 Купить жильё",
+
+                () => propertyMarket("house")
+            );
+
+            add(
+
+                p.car
+
+                    ? "🚗 Мой автомобиль"
+
+                    : "🚗 Купить автомобиль",
+
+                () => propertyMarket("car")
+            );
+
+            add(
+
+                "🏦 Банк и кредиты",
+
+                bankMenu,
+
+                p.loans.length
+
+                    ? "Долг: "+localCash(
+                        totalBalanceDebt()
+                    )
+
+                    : "Нет активных кредитов"
+            );
+
+            add(
+
+                "✈️ Отправиться в путешествие",
+
+                travel
+            );
+
+            add(
+
+                "🌍 Переехать в другую страну",
+
+                migrationMenu040
+            );
+
+            if (abroad() && livingParents().length) {
+
+                add(
+
+                    "🏡 Навестить родителей на родине",
+
+                    parentsMenu040
+                );
+            }
+
+            if (p.citizenCode !== p.liveCode) {
+
+                add(
+
+                    "🛂 Получение гражданства",
+
+                    citizenship040
+                );
+            }
+
+            add(
+
+                p.company
+
+                    ? "📈 Моя компания"
+
+                    : "📈 Открыть бизнес",
+
+                business
+            );
+        }
+
+        if (p.age >= 3) {
+
+            add(
+
+                "🎯 Занятия и увлечения",
+
+                activities
+            );
+        }
+
+        if (p.age >= 7) {
+
+            add(
+
+                "✨ Внешность",
+
+                appearanceMenu
+            );
+        }
+
+        add(
+
+            "🏥 Здоровье",
+
+            healthMenu
+        );
+    }
+
+    modal(
+
+        "✦ Возможности",
+
+        `
+        <div class="life-card">
+
+            <div class="finance-line">
+
+                <span>
+                    ${ageText(p.age)}
+                </span>
+
+                <b>
+                    ${p.actions}/3 действия
+                </b>
+
+            </div>
+
+        </div>
+
+        <small>
+            Возможности зависят от возраста,
+            образования и обстоятельств жизни.
+        </small>
+        `,
+
+        buttons
+    );
+
+    $("choices").classList.add(
+        "life-opportunity-grid"
+    );
+}
+
+const lifeModal040 = modal;
+
+modal = function(
+
+    title,
+
+    text,
+
+    choices=[],
+
+    canClose=true
+
+) {
+
+    $("choices").classList.remove(
+        "life-opportunity-grid"
+    );
+
+    lifeModal040(
+
+        title,
+
+        text,
+
+        choices,
+
+        canClose
+    );
+};
+
+/* =======================================================
+   ОБРАЗОВАНИЕ И РАБОТА
+   ======================================================= */
+
+const lifeOldTraining = beginBalanceTraining;
+
+beginBalanceTraining = function(
+
+    type,
+
+    name,
+
+    years,
+
+    price
+
+) {
+
+    if (player.job) {
+
+        toast(
+
+            "Перед очным обучением необходимо уволиться."
+        );
+
+        return;
+    }
+
+    lifeOldTraining(
+
+        type,
+
+        name,
+
+        years,
+
+        price
+    );
+};
+
+/* =======================================================
+   ПОДРАБОТКИ
+   ======================================================= */
+
+activities = function() {
+
+    const p = player;
+
+    if (!requireAge(3)) return;
+
+    const options = [
+
+        {
+
+            label: "🏃 Спорт",
+
+            desc: "Сила и здоровье",
+
+            run: () => act(
+
+                "Ты занимался спортом.",
+
+                0,
+
+                {
+
+                    strength: 6,
+
+                    health: 4,
+
+                    happiness: 2
+                }
+            )
+        },
+
+        {
+
+            label: "🎨 Творчество",
+
+            desc: "Счастье и снижение стресса",
+
+            run: () => act(
+
+                "Ты посвятил время творчеству.",
+
+                0,
+
+                {
+
+                    happiness: 7,
+
+                    stress: -7
+                }
+            )
+        },
+
+        {
+
+            label: "🎵 Музыка",
+
+            run: () => act(
+
+                "Ты посвятил время музыке.",
+
+                0,
+
+                {
+
+                    charisma: 4,
+
+                    happiness: 6
+                }
+            )
+        },
+
+        {
+
+            label: "🌳 Отдохнуть",
+
+            run: () => act(
+
+                "Ты хорошо отдохнул.",
+
+                0,
+
+                {
+
+                    happiness: 5,
+
+                    stress: -15
+                }
+            )
+        }
+    ];
+
+    if (p.year >= 1972) {
+
+        options.push({
+
+            label: "🎮 Видеоигры",
+
+            run: () => act(
+
+                "Ты провёл время за игрой.",
+
+                0,
+
+                {
+
+                    happiness: 8,
+
+                    stress: -8
+                }
+            )
+        });
+    }
+
+    if (
+
+        p.age >= 16 &&
+
+        !p.job &&
+
+        p.lastPartTimeYear !== p.year
+
+    ) {
+
+        options.push({
+
+            label: "💵 Найти временную подработку",
+
+            desc: "Не чаще одного раза в год",
+
+            run: () => act(
+
+                "Ты попробовал найти подработку.",
+
+                0,
+
+                {
+
+                    stress: 5
+                },
+
+                () => {
+
+                    p.lastPartTimeYear = p.year;
+
+                    if (chance(0.65)) {
+
+                        const amount = Math.round(
+
+                            random(80,450) *
+
+                            financialScale()
+                        );
+
+                        p.money += amount;
+
+                        p.earned += amount;
+
+                        p.finances.salary += amount;
+
+                        log(
+
+                            "💵 Подработка принесла " +
+
+                            localCash(amount) + ".",
+
+                            "good"
+                        );
+
+                    } else {
+
+                        log(
+
+                            "Найти подработку не удалось."
+                        );
+                    }
+                }
+            )
+        });
+    }
+
+    modal(
+
+        "🎯 Занятия",
+
+        "Выбери занятие на этот год.",
+
+        options
+    );
+};
+
+/* =======================================================
+   ГОДОВАЯ СИМУЛЯЦИЯ
+   ======================================================= */
+
+const lifeBeforeNextYear = nextYear;
+
+nextYear = function() {
+
+    lifeSetup();
+
+    const p = player;
+
+    if (!p) return;
+
+    if (
+
+        p.dead ||
+
+        p.pending ||
+
+        p.destinyPending
+
+    ) {
+
+        lifeBeforeNextYear();
+
+        return;
+    }
+
+    resetFinance040();
+
+    lifeBeforeNextYear();
+
+    if (!player || player.dead) return;
+
+    processParents040();
+
+    if (abroad()) {
+
+        p.residenceYears++;
+
+        if (
+
+            p.residenceYears === 5 &&
+
+            p.citizenCode !== p.liveCode
+
+        ) {
+
+            log(
+
+                "🛂 Теперь можно подать документы на гражданство.",
+
+                "special"
+            );
+        }
+    }
+
+    render();
+
+    save();
+};
+
+/* =======================================================
+   АРХИВ ЖИЗНЕЙ
+   ======================================================= */
+
+function archiveLife040() {
+
+    if (!player) return;
+
+    const p = player;
+
+    const id =
+
+        p.passportNumber +
+
+        "-" +
+
+        p.birthYear +
+
+        "-" +
+
+        meta.lives;
+
+    if (
+
+        lifeArchive.some(
+
+            item => item.id === id
+
+        )
+
+    ) return;
+
+    lifeArchive.unshift({
+
+        id,
+
+        name: p.name,
+
+        age: p.age,
+
+        born: p.birthYear,
+
+        died: p.year,
+
+        country: originCountry().name,
+
+        city: p.birthCity,
+
+        children: p.children,
+
+        career: p.job || "Нет",
+
+        earned: p.earned,
+
+        rarity: p.rarity,
+
+        reason: p.deathReason,
+
+        happiness: p.age
+
+            ? Math.round(
+                p.happinessTotal/p.age
+            )
+
+            : p.happiness
+    });
+
+    lifeArchive = lifeArchive.slice(0,100);
+
+    try {
+
+        localStorage.setItem(
+
+            archiveKey,
+
+            JSON.stringify(lifeArchive)
+        );
+
+    } catch {}
+}
+
+const lifeBeforeDie = die;
+
+die = function(reason) {
+
+    if (!player || player.dead) return;
+
+    player.deathReason = reason;
+
+    archiveLife040();
+
+    lifeBeforeDie(reason);
+};
+
+function openLifeArchive() {
+
+    modal(
+
+        "📚 Архив жизней",
+
+        `
+        <p>
+
+            Завершено жизней:
+
+            <b>${lifeArchive.length}</b>
+
+        </p>
+
+        ${
+
+            lifeArchive.length
+
+            ? lifeArchive.map(item => `
+
+                <div class="life-card">
+
+                    <h3>
+
+                        ${escapeHtml(item.name)}
+
+                    </h3>
+
+                    ${item.born} — ${item.died}
+
+                    <br>
+
+                    ${escapeHtml(item.city)},
+
+                    ${escapeHtml(item.country)}
+
+                    <br><br>
+
+                    Возраст:
+                    ${ageText(item.age)}
+
+                    <br>
+
+                    Профессия:
+                    ${escapeHtml(item.career)}
+
+                    <br>
+
+                    Детей:
+                    ${item.children}
+
+                    <br>
+
+                    Счастье:
+                    ${item.happiness}%
+
+                    <br>
+
+                    Редкость:
+                    1 из ${fmt(item.rarity)}
+
+                </div>
+
+            `).join("")
+
+            : `
+
+                <div class="life-card">
+
+                    Здесь появятся истории
+                    завершённых жизней.
+
+                </div>
+            `
+        }
+        `
+    );
+}
+
+/* =======================================================
+   ДИЗАЙН
+   ======================================================= */
+
+const lifeCSS040 = document.createElement("style");
+
+lifeCSS040.textContent = `
+
+:root{
+
+    --bg:#080b12;
+
+    --panel:#10151f;
+
+    --panel2:#171e2c;
+
+    --border:#252e3e;
+
+    --text:#ecf1fb;
+
+    --muted:#8895ac;
+
+    --purple:#a49aff;
+
+    --lifeAccent:#8b7df8;
+
+    --lifeCard:#ffffff04;
+}
+
+body{
+
+    background:
+
+        radial-gradient(
+            ellipse at 50% -20%,
+            #25264e55,
+            transparent 55%
+        ),
+
+        var(--bg);
+
+    font-family:
+
+        Inter,
+
+        "Segoe UI",
+
+        system-ui,
+
+        sans-serif;
+
+    color:var(--text);
+}
+
+.container{
+
+    max-width:1660px;
+
+    padding:18px 30px;
+}
+
+header{
+
+    min-height:62px;
+
+    padding-bottom:16px;
+
+    border-bottom:1px solid var(--border);
+
+    margin-bottom:20px;
+}
+
+.logo{
+
+    font-size:17px;
+
+    letter-spacing:-.5px;
+}
+
+.logo-icon{
+
+    background:linear-gradient(
+        140deg,
+        #a496ff,
+        #6463ed
+    );
+
+    border-radius:14px;
+}
+
+.header-buttons{
+
+    align-items:center;
+
+    flex-wrap:wrap;
+}
+
+.header-buttons button{
+
+    font-size:14px;
+
+    padding:11px 14px;
+
+    border-radius:13px;
+}
+
+.panel{
+
+    background:var(--panel);
+
+    border:1px solid var(--border);
+
+    box-shadow:0 14px 40px #0000000c;
+
+    border-radius:24px;
+}
+
+.game-layout{
+
+    grid-template-columns:
+
+        minmax(250px,310px)
+
+        minmax(380px,1fr)
+
+        minmax(255px,310px);
+
+    gap:20px;
+}
+
+.profile{
+
+    padding:25px 21px;
+}
+
+.profile .avatar{
+
+    width:128px;
+
+    height:128px;
+
+    border:4px solid #8b7df830;
+
+    background:linear-gradient(
+        145deg,
+        #373763,
+        #242b48
+    );
+
+    box-shadow:0 0 38px #8b7df816;
+}
+
+.profile h2{
+
+    font-size:22px;
+
+    letter-spacing:-.7px;
+
+    margin-bottom:7px;
+}
+
+.tag{
+
+    border:1px solid #a78bfa24;
+
+    background:#a78bfa0c;
+
+    padding:7px 13px;
+}
+
+.profile .money{
+
+    border:1px solid #3ddca421;
+
+    background:linear-gradient(
+        120deg,
+        #3ddca40c,
+        #3ddca404
+    );
+
+    border-radius:18px;
+
+    padding:17px;
+
+    margin:20px 0;
+}
+
+.profile .money-value{
+
+    color:#51dda8;
+
+    font-size:24px;
+
+    letter-spacing:-.7px;
+}
+
+#rubleBalance{
+
+    color:var(--muted);
+}
+
+.monthly-income{
+
+    color:var(--muted);
+}
+
+.profile .stat{
+
+    margin:17px 0;
+}
+
+.stat-label{
+
+    margin-bottom:8px;
+}
+
+.track{
+
+    height:7px;
+
+    background:#8998b117;
+
+    border-radius:30px;
+}
+
+.fill{
+
+    transition:width .6s ease;
+}
+
+.right-column{
+
+    gap:16px;
+}
+
+.year-panel{
+
+    position:relative;
+
+    padding:24px;
+
+    border-color:#8b7df82b;
+
+    background:
+
+        radial-gradient(
+            ellipse at top right,
+            #8b7df816,
+            transparent 65%
+        ),
+
+        var(--panel);
+}
+
+.year-number{
+
+    font-size:40px;
+
+    font-weight:850;
+
+    letter-spacing:-1.7px;
+}
+
+.age{
+
+    font-size:20px;
+
+    color:var(--lifeAccent);
+}
+
+#nextYear{
+
+    min-width:auto;
+
+    min-height:auto;
+
+    padding:12px 17px;
+
+    font-size:13px;
+
+    background:#8b7df810;
+
+    border:1px solid #8b7df830;
+
+    color:var(--purple);
+
+    box-shadow:none;
+}
+
+.world-controls{
+
+    gap:8px;
+}
+
+.world-controls button{
+
+    border-radius:11px;
+
+    padding:10px 15px;
+}
+
+.world-controls .selected{
+
+    background:var(--lifeAccent);
+
+    border-color:var(--lifeAccent);
+
+    color:white;
+
+    box-shadow:0 5px 18px #8b7df82a;
+}
+
+.world-progress{
+
+    height:7px;
+
+    background:#8998b117;
+}
+
+#history{
+
+    height:clamp(
+        290px,
+        41vh,
+        520px
+    );
+
+    scrollbar-width:thin;
+}
+
+.entry{
+
+    border-left:1px solid var(--border);
+
+    padding:0 0 23px 24px;
+
+    font-size:14px;
+
+    line-height:1.7;
+}
+
+.entry time{
+
+    font-size:12px;
+
+    font-weight:600;
+
+    margin-bottom:6px;
+}
+
+.entry::before{
+
+    background:#536079;
+
+    border:2px solid var(--panel);
+
+    width:10px;
+
+    height:10px;
+
+    left:-7px;
+}
+
+.entry:first-child::before{
+
+    background:var(--lifeAccent);
+}
+
+.balance-sidebar{
+
+    padding:20px;
+
+    max-height:calc(100vh - 34px);
+
+    top:17px;
+}
+
+.balance-sidebar .detail{
+
+    padding:10px 0;
+
+    border-color:var(--border);
+
+    font-size:12px;
+}
+
+.balance-side-actions{
+
+    gap:7px;
+
+    grid-template-columns:1fr 1fr;
+}
+
+.balance-side-actions button{
+
+    padding:12px 5px;
+
+    background:var(--lifeCard);
+
+    font-size:12px;
+}
+
+.balance-side-actions button span{
+
+    margin-bottom:5px;
+
+    font-size:19px;
+}
+
+button{
+
+    background:var(--panel2);
+
+    border-color:var(--border);
+
+    border-radius:14px;
+
+    transition:
+
+        transform .16s,
+
+        background .16s,
+
+        border-color .16s;
+}
+
+button:hover:not(:disabled){
+
+    background:#8b7df818;
+
+    border-color:#8b7df875;
+}
+
+button:disabled{
+
+    opacity:.35;
+}
+
+.life-main-action{
+
+    width:100%;
+
+    min-height:72px;
+
+    border-radius:20px;
+
+    font-weight:800;
+
+    font-size:18px;
+
+    letter-spacing:.2px;
+
+    background:linear-gradient(
+        110deg,
+        #806bf3,
+        #665ded
+    );
+
+    color:white;
+
+    border:none;
+
+    box-shadow:0 12px 30px #7566ff25;
+
+    display:flex;
+
+    justify-content:space-between;
+
+    align-items:center;
+
+    padding:18px 24px;
+}
+
+.life-main-action small{
+
+    color:#e1dcff;
+
+    font-weight:500;
+
+    font-size:13px;
+}
+
+.life-main-action:hover:not(:disabled){
+
+    background:linear-gradient(
+        110deg,
+        #907df9,
+        #786ff4
+    );
+}
+
+.life-main-action svg{
+
+    width:22px;
+
+    height:22px;
+
+    vertical-align:middle;
+
+    margin-right:9px;
+}
+
+.life-card{
+
+    background:var(--lifeCard);
+
+    border:1px solid var(--border);
+
+    border-radius:17px;
+
+    padding:17px;
+
+    margin:13px 0;
+
+    line-height:1.65;
+
+    overflow-wrap:anywhere;
+}
+
+.finance-line{
+
+    display:flex;
+
+    justify-content:space-between;
+
+    align-items:flex-start;
+
+    gap:14px;
+
+    padding:8px 0;
+
+    font-size:13px;
+}
+
+.finance-line b{
+
+    text-align:right;
+
+    max-width:62%;
+
+    overflow-wrap:anywhere;
+}
+
+.modal{
+
+    width:min(550px,100%);
+
+    max-height:89vh;
+
+    padding:28px;
+
+    border-radius:26px;
+
+    scrollbar-width:thin;
+}
+
+.modal h2{
+
+    font-size:24px;
+
+    letter-spacing:-.6px;
+}
+
+.modal-text{
+
+    color:var(--muted);
+}
+
+.modal-text h3{
+
+    color:var(--text);
+}
+
+.life-opportunity-grid{
+
+    display:grid;
+
+    grid-template-columns:1fr 1fr;
+
+    gap:10px;
+}
+
+.life-opportunity-grid button{
+
+    text-align:left;
+
+    font-size:13px;
+
+    padding:16px 12px;
+
+    min-height:60px;
+
+    background:var(--lifeCard);
+}
+
+.life-opportunity-grid button:last-child{
+
+    grid-column:1/-1;
+
+    text-align:center;
+
+    min-height:45px;
+}
+
+.life-opportunity-grid button small{
+
+    font-size:11px;
+}
+
+.overlay{
+
+    background:#030610b8;
+
+    backdrop-filter:blur(12px);
+}
+
+.life-money-pop{
+
+    animation:lifeMoney .65s ease;
+}
+
+.life-money-loss{
+
+    animation:lifeLoss .65s ease;
+}
+
+@keyframes lifeMoney{
+
+    0%{transform:scale(1)}
+
+    45%{
+        transform:scale(1.05);
+        color:#4ade80
+    }
+
+    100%{transform:scale(1)}
+}
+
+@keyframes lifeLoss{
+
+    0%{transform:scale(1)}
+
+    45%{
+        transform:scale(.97);
+        color:#fb7185
+    }
+
+    100%{transform:scale(1)}
+}
+
+body.life-light{
+
+    --bg:#edf1f8;
+
+    --panel:#ffffff;
+
+    --panel2:#f3f5fa;
+
+    --border:#e0e6f0;
+
+    --text:#1d2638;
+
+    --muted:#65728a;
+
+    --purple:#6655c5;
+
+    --lifeAccent:#735ce3;
+
+    --lifeCard:#f8faff;
+
+    --green:#16835b;
+
+    --red:#bd3c53;
+
+    background:#edf1f8;
+}
+
+body.life-light .money-value{
+
+    color:#14835d;
+}
+
+body.life-light .world-passport{
+
+    color:#f1f5f9;
+}
+
+body.life-light .world-passport h3{
+
+    color:white;
+}
+
+body.life-light .world-info{
+
+    background:#f6f8fc;
+
+    border-color:#e0e6f0;
+}
+
+body.life-light .currency-card{
+
+    background:#f6f8fc;
+
+    border-color:#e0e6f0;
+}
+
+body.life-light .currency-input{
+
+    background:white;
+
+    color:#1d2638;
+}
+
+body.life-light #currencyButton{
+
+    color:#167a52;
+}
+
+body.life-light #toast{
+
+    color:white;
+}
+
+@media(max-width:1150px){
+
+    .container{
+
+        padding:14px;
+    }
+
+    .game-layout{
+
+        grid-template-columns:
+            235px
+            minmax(330px,1fr)
+            235px;
+
+        gap:11px;
+    }
+
+    .profile{
+
+        padding:15px;
+    }
+
+    .balance-sidebar{
+
+        padding:15px;
+    }
+}
+
+@media(max-width:940px){
+
+    .game-layout{
+
+        grid-template-columns:1fr;
+    }
+
+    .profile{
+
+        order:1;
+    }
+
+    .right-column{
+
+        order:2;
+    }
+
+    .balance-sidebar{
+
+        order:3;
+
+        position:static;
+
+        max-height:none;
+    }
+
+    .balance-side-actions{
+
+        grid-template-columns:repeat(3,1fr);
+    }
+
+    .profile .avatar{
+
+        width:93px;
+
+        height:93px;
+    }
+
+    .stats-grid{
+
+        display:grid;
+
+        grid-template-columns:1fr 1fr;
+
+        gap:0 16px;
+    }
+
+    .profile .stat{
+
+        margin:10px 0;
+    }
+
+    #history{
+
+        height:280px;
+    }
+
+    .header-buttons{
+
+        gap:5px;
+    }
+
+    .header-buttons button{
+
+        padding:9px 10px;
+    }
+
+    header{
+
+        flex-wrap:wrap;
+
+        gap:12px;
+    }
+
+    .world-controls button{
+
+        padding:10px 12px;
+    }
+}
+
+@media(max-width:480px){
+
+    .container{
+
+        padding:10px;
+    }
+
+    .panel{
+
+        padding:16px;
+
+        border-radius:19px;
+    }
+
+    .modal{
+
+        padding:19px;
+    }
+
+    .life-main-action{
+
+        padding:15px;
+
+        font-size:16px;
+    }
+
+    .life-main-action small{
+
+        font-size:11px;
+    }
+
+    .life-opportunity-grid{
+
+        grid-template-columns:1fr;
+    }
+
+    .year-number{
+
+        font-size:34px;
+    }
+}
+
+`;
+
+document.head.appendChild(lifeCSS040);
+
+/* =======================================================
+   ТЕМА И ПОЛНОЭКРАННЫЙ РЕЖИМ
+   ======================================================= */
+
+function applyLifeTheme() {
+
+    document.body.classList.toggle(
+
+        "life-light",
+
+        lifeTheme === "light"
+    );
+
+    const button = $("lifeThemeButton");
+
+    if (button) {
+
+        button.textContent =
+
+            lifeTheme === "dark"
+
+                ? "☀️"
+
+                : "🌙";
+    }
+
+    try {
+
+        localStorage.setItem(
+
+            "oneLifeTheme",
+
+            lifeTheme
+        );
+
+    } catch {}
+}
+
+function toggleLifeTheme() {
+
+    lifeTheme = lifeTheme === "dark"
+
+        ? "light"
+
+        : "dark";
+
+    applyLifeTheme();
+}
+
+async function lifeFullscreen() {
+
+    try {
+
+        if (document.fullscreenElement) {
+
+            await document.exitFullscreen();
+
+        } else {
+
+            await document.documentElement
+                .requestFullscreen();
+        }
+
+    } catch {
+
+        toast(
+            "Браузер не поддерживает полноэкранный режим."
+        );
+    }
+}
+
+document.querySelector(".header-buttons")
+    .insertAdjacentHTML(
+
+        "afterbegin",
+
+        `
+
+        <button
+            onclick="openLifeArchive()"
+            title="Архив жизней">
+
+            📚
+
+        </button>
+
+        <button
+            id="lifeThemeButton"
+            onclick="toggleLifeTheme()"
+            title="Сменить тему">
+
+            ☀️
+
+        </button>
+
+        <button
+            onclick="lifeFullscreen()"
+            title="Полный экран">
+
+            ⛶
+
+        </button>
+
+        `
+    );
+
+applyLifeTheme();
+
+/* =======================================================
+   ЦЕНТРАЛЬНАЯ КНОПКА
+   ======================================================= */
+
+const oldActionSection =
+
+    document.querySelector(
+        ".action-grid"
+    ).closest("section");
+
+oldActionSection.style.display = "none";
+
+oldActionSection.insertAdjacentHTML(
+
+    "afterend",
+
+    `
+
+    <button
+
+        id="lifeMainAction"
+
+        class="life-main-action"
+
+        onclick="opportunities040()">
+
+        <span>
+
+            <svg
+
+                viewBox="0 0 24 24"
+
+                fill="none"
+
+                stroke="currentColor"
+
+                stroke-width="1.8"
+
+                stroke-linecap="round"
+
+                stroke-linejoin="round">
+
+                <path d="M12 2L15 9L22 12L15 15L12 22L9 15L2 12L9 9Z"/>
+
+            </svg>
+
+            Возможности
+
+        </span>
+
+        <small id="lifeActionsLeft">
+
+            3 действия
+
+        </small>
+
+    </button>
+    `
+);
+
+document.querySelector(".balance-side-actions")
+    .insertAdjacentHTML(
+
+        "afterbegin",
+
+        `
+
+        <button onclick="financeMenu040()">
+
+            <span>📊</span>
+
+            Финансы
+
+        </button>
+
+        <button onclick="parentsMenu040()">
+
+            <span>👨‍👩‍👦</span>
+
+            Родители
+
+        </button>
+        `
+    );
+
+$("money").style.cursor = "pointer";
+
+$("money").title = "Финансовый отчёт";
+
+$("money").onclick = financeMenu040;
+
+document.title =
+
+    "1 из 8 миллиардов — Новая жизнь";
+
+document.querySelector("footer").innerHTML = `
+
+    1 ИЗ 8 МИЛЛИАРДОВ
+
+    · v0.4.0
+
+    · НОВАЯ ЖИЗНЬ
+
+    <br>
+
+    <span id="saveStatus">
+
+        Автоматическое сохранение
+
+    </span>
+`;
+
+document.querySelector(".hero-subtitle").innerHTML = `
+
+    Одна планета. Миллиарды судеб.
+
+    <br>
+
+    Какой будет твоя жизнь?
+
+    <br><br>
+
+    <span style="
+
+        color:var(--lifeAccent);
+
+        font-size:14px">
+
+        v0.4.0 · Новая жизнь
+
+    </span>
+`;
+
+/* =======================================================
+   ОБНОВЛЕНИЕ ПАНЕЛЕЙ
+   ======================================================= */
+
+let previousLifeMoney = null;
+
+const lifeRenderBefore = render;
+
+render = function() {
+
+    lifeSetup();
+
+    lifeRenderBefore();
+
+    if (!player) {
+
+        previousLifeMoney = null;
+
+        return;
+    }
+
+    const p = player;
+
+    const country = currentLifeCountry();
+
+    $("country").textContent =
+
+        country.flag +
+
+        " " +
+
+        country.name;
+
+    $("cityLabel").textContent =
+
+        "📍 " +
+
+        p.liveCity;
+
+    $("lifeMainAction").disabled = p.dead;
+
+    $("lifeActionsLeft").textContent =
+
+        p.actions +
+
+        " из 3 действий";
+
+    if (
+
+        previousLifeMoney !== null &&
+
+        previousLifeMoney !== p.money
+
+    ) {
+
+        const node = $("money");
+
+        node.classList.remove(
+
+            "life-money-pop",
+
+            "life-money-loss"
+        );
+
+        void node.offsetWidth;
+
+        node.classList.add(
+
+            p.money > previousLifeMoney
+
+                ? "life-money-pop"
+
+                : "life-money-loss"
+        );
+    }
+
+    previousLifeMoney = p.money;
+
+    if (p.age < 18 && !p.job) {
+
+        $("income").textContent =
+
+            "Личные накопления";
+    }
+
+    const elements = [];
+
+    if (p.job) {
+
+        elements.push([
+
+            "Стаж",
+
+            ageText(p.jobYears)
+        ]);
+    }
+
+    if (abroad()) {
+
+        elements.push([
+
+            "Родина",
+
+            originCountry().name
+        ]);
+    }
+
+    if (p.citizenCode !== p.liveCode) {
+
+        elements.push([
+
+            "Статус",
+
+            "Резидент"
+        ]);
+    }
+
+    if (livingParents().length) {
+
+        const average = Math.round(
+
+            livingParents().reduce(
+
+                (sum,parent) => sum+parent.love,
+
+                0
+
+            ) / livingParents().length
+        );
+
+        elements.push([
+
+            "Родители",
+
+            average + "%"
+        ]);
+    }
+
+    $("details").insertAdjacentHTML(
+
+        "beforeend",
+
+        elements.map(([label,value]) => `
+
+            <div class="detail">
+
+                <span class="muted">
+
+                    ${escapeHtml(label)}
+
+                </span>
+
+                <span>
+
+                    ${escapeHtml(value)}
+
+                </span>
+
+            </div>
+
+        `).join("")
+    );
+};
+
+/* =======================================================
+   НАСТРОЙКИ
+   ======================================================= */
+
+settings = function() {
+
+    const options = [
+
+        {
+
+            label: meta.sound
+
+                ? "🔊 Звук включён"
+
+                : "🔇 Звук выключен",
+
+            run: () => {
+
+                meta.sound = !meta.sound;
+
+                save();
+
+                settings();
+            }
+        },
+
+        {
+
+            label: lifeTheme === "dark"
+
+                ? "☀️ Светлая тема"
+
+                : "🌙 Тёмная тема",
+
+            run: () => {
+
+                toggleLifeTheme();
+
+                settings();
+            }
+        },
+
+        {
+
+            label: "⛶ Полноэкранный режим",
+
+            run: lifeFullscreen
+        },
+
+        {
+
+            label: "📚 Архив жизней",
+
+            run: openLifeArchive
+        },
+
+        {
+
+            label: "💾 Сохранить",
+
+            run: () => {
+
+                save();
+
+                toast(
+                    $("saveStatus").textContent
+                );
+            }
+        }
+    ];
+
+    if (player) {
+
+        options.push({
+
+            label: "🔄 Начать новую жизнь",
+
+            run: () => modal(
+
+                "Начать заново?",
+
+                "Текущая незавершённая жизнь будет потеряна.",
+
+                [{
+
+                    label: "Начать новую жизнь",
+
+                    run: birth,
+
+                    primary: true
+
+                }]
+            )
+        });
+    }
+
+    options.push({
+
+        label: "🗑️ Сбросить прогресс",
+
+        run: () => modal(
+
+            "Удалить всё?",
+
+            "Будут удалены текущая жизнь, рекорды, архив и достижения.",
+
+            [{
+
+                label: "Удалить",
+
+                run: () => {
+
+                    player = null;
+
+                    meta = {
+
+                        lives: 0,
+
+                        bestAge: 0,
+
+                        achievements: [],
+
+                        sound: true
+                    };
+
+                    lifeArchive = [];
+
+                    try {
+
+                        localStorage.removeItem(
+                            archiveKey
+                        );
+
+                    } catch {}
+
+                    yearProgress = 0;
+
+                    timePaused = false;
+
+                    render();
+
+                    save();
+                }
+
+            }]
+        )
+    });
+
+    modal(
+
+        "⚙️ Настройки",
+
+        `
+        <div class="life-card">
+
+            <h3>
+                1 из 8 миллиардов
+            </h3>
+
+            v0.4.0 — Новая жизнь
+
+            <br><br>
+
+            Стран и территорий:
+            ${world.length}
+
+            <br>
+
+            Достижений:
+            ${achievements.length}
+
+        </div>
+
+        <small>
+
+            Возраст, финансы, миграционные правила,
+            заболевания и остальные показатели
+            являются частью игровой модели.
+
+        </small>
+        `,
+
+        options
+    );
+};
+
+lifeSetup();
+
+render();
+
+console.log(
+    "ONE LIFE — v0.4.0 загружена"
+);
+
+
+</script>
+
+<script>
+
+
+            load();
+
+            lifeSetup();
+
+            render();
+
+            if(player) {
+
+                save();
+
+                if(player.dead) {
+
+                    deathScreen();
+
+                } else if(player.destinyPending) {
+
+                    showDestinyEvent();
+
+                } else if(player.pending) {
+
+                    showEvent();
+                }
+            }
+
+        
+</script>
 </body>
 </html>
